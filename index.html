@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="周边商品情报 · 官方厂家侧，覆盖鹰角、米哈游、库洛、无畏契约等官方渠道在售与预售商品">
+<title>周边情报站 · 官方厂家侧</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#14161a; --ink2:#5b6270; --ink3:#8b93a3;
+    --line:#e5e8ee; --accent:#1f6feb; --accent-soft:#e8f0fe;
+    --ok:#0f9960; --warn:#d97706; --gray:#6b7280; --gray-soft:#eef0f4;
+    --red:#c0392b; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+
+  header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+  .hwrap{max-width:1440px;margin:0 auto;padding:16px 22px 10px}
+  .titlerow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{font-size:19px;margin:0;letter-spacing:.3px;font-weight:700}
+  .sub{font-size:12px;color:var(--ink3)}
+  .ver{font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:20px;font-weight:600}
+  .stats{display:flex;gap:18px;margin-top:9px;flex-wrap:wrap}
+  .stat{font-size:12px;color:var(--ink2)}
+  .stat b{font-size:15px;color:var(--ink);font-weight:700;margin-right:3px}
+
+  .bar{max-width:1440px;margin:0 auto;padding:12px 22px 14px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .search{flex:1 1 220px;min-width:170px;position:relative}
+  .search input{width:100%;padding:9px 12px 9px 32px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;font-size:13px;color:var(--ink);outline:none;transition:.15s}
+  .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,111,235,.10)}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.4}
+  select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:13px;color:var(--ink);outline:none;cursor:pointer;
+    font-family:inherit;max-width:190px}
+  select:focus{border-color:var(--accent)}
+  .seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;background:transparent;padding:9px 13px;font-size:13px;color:var(--ink2);cursor:pointer;font-family:inherit;transition:.15s}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:600}
+  .reset{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 13px;font-size:13px;color:var(--ink2);cursor:pointer;font-family:inherit}
+  .reset:hover{border-color:var(--accent);color:var(--accent)}
+
+  main{max-width:1440px;margin:0 auto;padding:0 22px 60px}
+  .countline{font-size:12px;color:var(--ink3);padding:2px 0 12px}
+  .countline b{color:var(--ink2);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+    cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s;display:flex;flex-direction:column}
+  .card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(20,22,26,.09);border-color:#d3d9e4}
+  .thumb{position:relative;width:100%;aspect-ratio:1/1;background:linear-gradient(100deg,#eef0f4 30%,#f6f7f9 50%,#eef0f4 70%);
+    overflow:hidden;background-size:200% 100%;animation:shine 1.4s infinite linear}
+  .thumb.loaded{animation:none;background:#f2f3f5}
+  @keyframes shine{0%{background-position:150% 0}100%{background-position:-50% 0}}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .state{position:absolute;left:8px;top:8px;font-size:11px;padding:2px 7px;border-radius:6px;font-weight:600}
+  .st-在售{background:rgba(15,153,96,.92);color:#fff}
+  .st-预售{background:rgba(217,119,6,.94);color:#fff}
+  .st-售罄{background:rgba(107,114,128,.92);color:#fff}
+  .st-下架{background:rgba(192,57,43,.92);color:#fff}
+  .body{padding:9px 11px 11px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .name{font-size:13px;line-height:1.4;font-weight:600;color:var(--ink);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+  .price{font-size:16px;font-weight:700;color:var(--red);letter-spacing:-.2px}
+  .price .cur{font-size:11px;font-weight:600;margin-right:1px}
+  .price.na{color:var(--ink3);font-weight:500;font-size:13px}
+  .tagrow{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:3px}
+  .tag{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--gray-soft);color:var(--ink2);white-space:nowrap}
+  .tag.ip{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .tag.cat{background:#fff3e0;color:#b45309}
+  .empty{padding:70px 0;text-align:center;color:var(--ink3);font-size:13px;grid-column:1/-1}
+  .skeleton{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .skeleton .sb{width:100%;aspect-ratio:1/1;background:#eef0f4}
+  .skeleton .sl{height:10px;background:#eef0f4;border-radius:4px;margin:10px 11px}
+  .skeleton .sl:nth-child(3){width:56%}
+
+  .morebar{text-align:center;padding:26px 0 10px}
+  .morebtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 26px;
+    font-size:13px;color:var(--ink2);cursor:pointer;font-family:inherit;transition:.15s}
+  .morebtn:hover{border-color:var(--accent);color:var(--accent)}
+  .moretip{font-size:12px;color:var(--ink3)}
+
+  .mask{position:fixed;inset:0;background:rgba(15,18,24,.42);opacity:0;pointer-events:none;transition:.2s;z-index:80}
+  .mask.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(760px,94vw);background:#fff;
+    box-shadow:-14px 0 40px rgba(20,22,26,.16);transform:translateX(102%);
+    transition:transform .24s cubic-bezier(.32,.72,.32,1);z-index:90;display:flex;flex-direction:column}
+  .drawer.on{transform:translateX(0)}
+  .dhead{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .dhead .k{font-size:12px;color:var(--ink3);letter-spacing:.5px}
+  .x{border:0;background:var(--gray-soft);width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:17px;line-height:1;color:var(--ink2)}
+  .x:hover{background:#e3e6ec}
+  .dbody{overflow:auto;padding:18px 20px 28px;flex:1}
+  .dimg{width:100%;max-height:430px;object-fit:contain;background:#f2f3f5;border-radius:12px;display:block}
+  .dname{font-size:17px;font-weight:700;line-height:1.45;margin:16px 0 6px}
+  .dprice{font-size:24px;font-weight:800;color:var(--red);letter-spacing:-.3px;margin-bottom:14px}
+  .dprice .cur{font-size:13px;margin-right:2px}
+  table.kv{width:100%;border-collapse:collapse;font-size:13px}
+  table.kv td{padding:9px 0;border-bottom:1px dashed var(--line);vertical-align:top}
+  table.kv td:first-child{width:96px;color:var(--ink3);white-space:nowrap}
+  table.kv td:last-child{color:var(--ink)}
+  .openbtn{display:inline-flex;align-items:center;gap:7px;margin-top:18px;padding:11px 18px;
+    background:var(--accent);color:#fff;border-radius:10px;font-size:13.5px;font-weight:600}
+  .openbtn:hover{background:#1a5fd0}
+  .footnote{margin-top:16px;font-size:11.5px;color:var(--ink3);line-height:1.7}
+
+  footer{max-width:1440px;margin:0 auto;padding:0 22px 50px;font-size:11.5px;color:var(--ink3);line-height:1.9}
+  footer b{color:var(--ink2)}
+
+  @media (max-width:720px){
+    .hwrap,.bar,main,footer{padding-left:14px;padding-right:14px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+    .name{font-size:12.5px;min-height:34px}
+    .price{font-size:15px}
+    .dimg{max-height:300px}
+    select{max-width:150px}
+    .stats{gap:12px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="titlerow">
+      <h1>周边情报站</h1>
+      <span class="sub">官方厂家侧 · 新发售与在售商品</span>
+      <span class="ver" id="ver">v1.0</span>
+    </div>
+    <div class="stats" id="stats"><div class="stat">正在载入数据…</div></div>
+  </div>
+  <div class="bar">
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#5b6270" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="#5b6270" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="搜索商品名、IP、渠道…" autocomplete="off">
+    </div>
+    <select id="ip"><option value="">全部 IP</option></select>
+    <select id="cat"><option value="">全部品类</option></select>
+    <select id="channel"><option value="">全部渠道</option></select>
+    <select id="status">
+      <option value="">全部状态</option>
+      <option value="在售">在售</option>
+      <option value="预售">预售</option>
+      <option value="售罄">售罄</option>
+      <option value="下架">下架</option>
+    </select>
+    <div class="seg" id="type">
+      <button data-t="" class="on">全部</button>
+      <button data-t="official">官方</button>
+      <button data-t="fanmade">同人</button>
+    </div>
+    <button class="reset" id="reset">重置</button>
+  </div>
+</header>
+
+<main>
+  <div class="countline" id="countline">加载中…</div>
+  <div class="grid" id="grid"></div>
+  <div class="morebar" id="morebar"></div>
+</main>
+
+<footer>
+  <b>数据说明</b><br>
+  本页为静态展示版，商品数据与图片均来自各厂家官方销售渠道公开页面，采集时点见各商品详情。<br>
+  价格、库存与发售状态会随时变动，下单前请以官方页面为准。本页不销售任何商品，也不含任何广告或推广。
+</footer>
+
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><span class="k">商品详情</span><button class="x" id="close" aria-label="关闭">×</button></div>
+  <div class="dbody" id="dbody"></div>
+</div>
+
+<script>
+'use strict';
+const PAGE = 120;      // 每次追加条数
+const EAGER = 36;      // 首批直接加载，避免首屏空白
+
+const S = { all:[], view:[], shown:0, ip:'', cat:'', channel:'', status:'', type:'', q:'' };
+const $ = id => document.getElementById(id);
+const esc = s => (s==null?'':String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
+const IMG = sid => 'assets/images/' + sid;
+
+function moneyHTML(p, c){
+  if (p == null || p === '') return '<div class="price na">价格待查</div>';
+  const sym = c === 'USD' ? '$' : '¥';
+  return `<div class="price"><span class="cur">${sym}</span>${Number(p).toLocaleString('zh-CN',{maximumFractionDigits:2})}</div>`;
+}
+function fmtTime(t){
+  if (!t) return '—';
+  const n = Number(t);
+  if (!isNaN(n) && n > 1e9) return new Date(n*1000).toLocaleDateString('zh-CN');
+  return String(t);
+}
+const statRank = { '在售':1, '预售':2, '售罄':3, '下架':4 };
+
+/* ---------- 渲染 ---------- */
+function cardHTML(it, eager){
+  const loadAttr = eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+  return `<div class="card" data-sid="${it.sid}">
+    <div class="thumb">
+      <img ${loadAttr} decoding="async" src="${IMG(it.sid)}.thumb.jpg" alt="${esc(it.t)}"
+           onload="this.parentNode.classList.add('loaded')"
+           onerror="this.parentNode.classList.add('loaded');this.style.display='none'">
+      <span class="state st-${esc(it.st)}">${esc(it.st)}</span>
+    </div>
+    <div class="body">
+      <div class="name">${esc(it.t)}</div>
+      ${moneyHTML(it.p, it.cur)}
+      <div class="tagrow">
+        <span class="tag ip">${esc(it.ip)}</span>
+        ${it.cat ? `<span class="tag cat">${esc(it.cat)}</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function skeletons(n){
+  return Array.from({length:n}, () =>
+    '<div class="skeleton"><div class="sb"></div><div class="sl"></div><div class="sl"></div></div>').join('');
+}
+
+function applyFilter(){
+  const q = S.q.toLowerCase();
+  S.view = S.all.filter(it =>
+    (!S.ip      || it.ip === S.ip) &&
+    (!S.cat     || it.cat === S.cat) &&
+    (!S.channel || it.ch === S.channel) &&
+    (!S.status  || it.st === S.status) &&
+    (!S.type    || it.ty === S.type) &&
+    (!q || (it.t + ' ' + it.ip + ' ' + it.ch).toLowerCase().includes(q))
+  );
+  S.view.sort((a,b) =>
+    (statRank[a.st]||9) - (statRank[b.st]||9) ||
+    (Number(b.tm)||0) - (Number(a.tm)||0) ||
+    (Number(b.p)||0) - (Number(a.p)||0)
+  );
+  S.shown = 0;
+  $('grid').innerHTML = '';
+  appendPage(true);
+}
+
+function appendPage(first){
+  const slice = S.view.slice(S.shown, S.shown + PAGE);
+  if (!S.view.length){
+    $('grid').innerHTML = '<div class="empty">没有匹配的商品，试试放宽筛选条件</div>';
+    $('countline').innerHTML = `共 <b>0</b> 条`;
+    $('morebar').innerHTML = '';
+    S.shown = 0;
+    return;
+  }
+  const html = slice.map((it,i) => cardHTML(it, S.shown + i < EAGER)).join('');
+  if (first) $('grid').innerHTML = html;
+  else $('grid').insertAdjacentHTML('beforeend', html);
+  S.shown += slice.length;
+
+  const conds = [S.ip, S.cat, S.channel, S.status, S.q].filter(Boolean).join(' · ');
+  $('countline').innerHTML = `已展示 <b>${S.shown}</b> / 共 <b>${S.view.length}</b> 条` +
+    (conds ? ` · 条件：${esc(conds)}` : '');
+  updateMore();
+}
+
+function updateMore(){
+  const mb = $('morebar');
+  if (S.shown >= S.view.length){
+    mb.innerHTML = S.view.length ? `<span class="moretip">已到底部，共 ${S.view.length} 条</span>` : '';
+  } else {
+    mb.innerHTML = `<button class="morebtn" id="morebtn">加载更多（已展示 ${S.shown} / 共 ${S.view.length} 条）</button>`;
+    $('morebtn').onclick = () => appendPage(false);
+  }
+}
+
+/* ---------- 详情 ---------- */
+function openDetail(sid){
+  const it = S.all.find(x => x.sid === sid);
+  if (!it) return;
+  const priceTxt = it.p != null
+    ? `<span class="cur">${it.cur==='USD'?'$':'¥'}</span>${Number(it.p).toLocaleString('zh-CN',{maximumFractionDigits:2})}`
+    : '价格待查';
+  $('dbody').innerHTML = `
+    <img class="dimg" src="${IMG(sid)}.full.jpg" alt="${esc(it.t)}">
+    <div class="dname">${esc(it.t)}</div>
+    <div class="dprice">${priceTxt}</div>
+    <table class="kv">
+      <tr><td>所属 IP</td><td>${esc(it.ip)}</td></tr>
+      <tr><td>品类</td><td>${esc(it.cat || '—')}</td></tr>
+      <tr><td>渠道</td><td>${esc(it.ch)}　<span class="tag">${it.ty==='official'?'官方':'同人'}</span></td></tr>
+      <tr><td>状态</td><td><span class="state st-${esc(it.st)}" style="position:static;display:inline-block">${esc(it.st)}</span></td></tr>
+      <tr><td>开售时间</td><td>${fmtTime(it.tm)}</td></tr>
+      <tr><td>计价货币</td><td>${it.cur === 'USD' ? '美元 USD（该渠道以美元计价）' : '人民币 CNY'}</td></tr>
+      <tr><td>商品编号</td><td>${esc(it.gid || '—')}</td></tr>
+    </table>
+    ${it.u ? `<a class="openbtn" href="${esc(it.u)}" target="_blank" rel="noopener noreferrer">打开官方商品页 ↗</a>` : ''}
+    <div class="footnote">商品图来自厂家官方渠道，已本地化存储。价格与状态为采集时点快照，下单前请以官方页面为准。</div>`;
+  $('mask').classList.add('on');
+  $('drawer').classList.add('on');
+}
+function closeDetail(){ $('mask').classList.remove('on'); $('drawer').classList.remove('on'); }
+
+/* ---------- 初始化 ---------- */
+function buildMeta(all){
+  const cnt = (key, filter) => {
+    const m = new Map();
+    all.forEach(x => { if (!filter || filter(x)) m.set(x[key], (m.get(x[key])||0) + 1); });
+    return [...m.entries()].sort((a,b) => b[1]-a[1]);
+  };
+  const ipCnt = cnt('ip');
+  const realIp = ipCnt.filter(([k]) => !String(k).includes('未标注'));
+  const catCnt = cnt('cat', x => x.cat);
+  const chCnt = cnt('ch');
+
+  $('stats').innerHTML = `
+    <div class="stat"><b>${all.length}</b>在售商品</div>
+    <div class="stat"><b>${realIp.length}</b>个 IP</div>
+    <div class="stat"><b>${chCnt.length}</b>个官方渠道</div>
+    <div class="stat">共 ${catCnt.length} 个品类</div>`;
+
+  ipCnt.forEach(([k,v]) => $('ip').add(new Option(`${k}（${v}）`, k)));
+  catCnt.forEach(([k,v]) => $('cat').add(new Option(`${k}（${v}）`, k)));
+  chCnt.forEach(([k,v]) => $('channel').add(new Option(`${k}（${v}）`, k)));
+}
+
+async function boot(){
+  $('grid').innerHTML = skeletons(12);
+  try{
+    const res = await fetch('data/items.json', {cache:'no-cache'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    S.all = data.items || [];
+    $('ver').textContent = 'v1.0 · ' + (data.generated_at || '');
+    buildMeta(S.all);
+    $('grid').innerHTML = '';
+    applyFilter();
+  }catch(e){
+    $('grid').innerHTML = `<div class="empty">数据载入失败：${esc(e.message)}。<br>
+      如果是在本地直接双击打开这个文件，浏览器会阻止读取数据文件，请改用本地服务器访问或部署到网站后访问。</div>`;
+    $('countline').textContent = '';
+  }
+}
+
+/* ---------- 事件 ---------- */
+let deb;
+$('q').addEventListener('input', e => { clearTimeout(deb); deb = setTimeout(() => { S.q = e.target.value.trim(); applyFilter(); }, 240); });
+$('ip').addEventListener('change', e => { S.ip = e.target.value; applyFilter(); });
+$('cat').addEventListener('change', e => { S.cat = e.target.value; applyFilter(); });
+$('channel').addEventListener('change', e => { S.channel = e.target.value; applyFilter(); });
+$('status').addEventListener('change', e => { S.status = e.target.value; applyFilter(); });
+$('type').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('type').children].forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); S.type = b.dataset.t; applyFilter();
+});
+$('reset').addEventListener('click', () => {
+  S.ip = S.cat = S.channel = S.status = S.type = S.q = '';
+  $('q').value = ''; $('ip').value = ''; $('cat').value = ''; $('channel').value = ''; $('status').value = '';
+  [...$('type').children].forEach((x,i) => x.classList.toggle('on', i === 0));
+  applyFilter();
+});
+$('grid').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (c) openDetail(c.dataset.sid);
+});
+$('mask').addEventListener('click', closeDetail);
+$('close').addEventListener('click', closeDetail);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+boot();
+</script>
+</body>
+</html>
