@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="拼团结算工具：共同出资购买，无人认领商品按闲鱼售价回款，净成本按认领商品分摊到每个人">
+<title>拼团结算 · 周边情报站</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#14161a; --ink2:#5b6270; --ink3:#8b93a3;
+    --line:#e5e8ee; --accent:#1f6feb; --accent-soft:#e8f0fe;
+    --ok:#0f9960; --warn:#d97706; --gray-soft:#eef0f4;
+    --red:#c0392b; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+
+  header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+  .hwrap{max-width:1080px;margin:0 auto;padding:14px 20px}
+  .titlerow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:18px;margin:0;letter-spacing:.3px;font-weight:700}
+  .sub{font-size:12px;color:var(--ink3)}
+  .back{margin-left:auto;font-size:12.5px;color:var(--accent);font-weight:600;background:var(--accent-soft);
+    padding:6px 12px;border-radius:20px}
+
+  main{max-width:1080px;margin:0 auto;padding:16px 20px 70px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px;margin-bottom:14px}
+  .ptitle{font-size:13.5px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .ptitle .hint{font-size:11.5px;font-weight:400;color:var(--ink3)}
+  .ptitle .sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+  input,select{border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13px;color:var(--ink);
+    padding:8px 10px;outline:none;font-family:inherit;transition:.15s;width:100%}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,111,235,.10)}
+  input:disabled{background:#f7f8fa;color:var(--ink3);cursor:not-allowed}
+  label.fl{font-size:12px;color:var(--ink3);white-space:nowrap}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row+.row{margin-top:10px}
+  .row .grow{flex:1 1 220px;min-width:160px}
+  .row select{width:auto;min-width:130px}
+
+  .btn{border:0;background:var(--accent);color:#fff;border-radius:9px;padding:9px 16px;font-size:13px;
+    font-weight:600;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap}
+  .btn:hover{background:#1a5fd0}
+  .btn2{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:9px;padding:8px 14px;
+    font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap}
+  .btn2:hover{border-color:var(--accent);color:var(--accent)}
+  .btn3{border:0;background:var(--gray-soft);color:var(--ink2);border-radius:8px;padding:6px 11px;
+    font-size:12px;cursor:pointer;font-family:inherit}
+  .btn3:hover{background:#e3e6ec}
+  .btn3.del:hover{background:#fdecea;color:var(--red)}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;min-height:4px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);
+    border-radius:20px;padding:5px 8px 5px 12px;font-size:12.5px;font-weight:600}
+  .chip button{border:0;background:transparent;color:var(--accent);cursor:pointer;font-size:14px;line-height:1;
+    padding:2px 3px;opacity:.65}
+  .chip button:hover{opacity:1}
+  .empty-mini{font-size:12px;color:var(--ink3);padding:6px 0}
+
+  .tblwrap{overflow-x:auto;margin-top:4px}
+  table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:660px}
+  table.tbl th{font-size:11.5px;color:var(--ink3);font-weight:600;text-align:left;padding:6px 6px;
+    border-bottom:1px solid var(--line);white-space:nowrap}
+  table.tbl td{padding:5px 6px;border-bottom:1px dashed var(--line);vertical-align:middle}
+  table.tbl td.c{text-align:center}
+  table.tbl .nm{min-width:190px}
+  table.tbl .num{min-width:84px}
+  table.tbl .own{min-width:118px}
+
+  .sumline{display:flex;flex-wrap:wrap;gap:8px 26px;padding:10px 0 4px;font-size:13px;color:var(--ink2)}
+  .sumline .k{color:var(--ink3);font-size:12px;margin-right:5px}
+  .sumline b{color:var(--ink);font-size:14px}
+  .sumline .net b{color:var(--red);font-size:16px}
+
+  .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px;margin-top:12px}
+  .person{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfcfd}
+  .person .ph{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .person .pn{font-weight:700;font-size:14px}
+  .person .pct{font-size:11.5px;color:var(--ink3);margin-left:auto;background:var(--gray-soft);
+    padding:2px 7px;border-radius:6px}
+  .person ul{margin:0 0 9px;padding-left:15px;font-size:12px;color:var(--ink2);line-height:1.7}
+  .person .lines{font-size:12px;color:var(--ink2);line-height:1.75;border-top:1px dashed var(--line);padding-top:8px}
+  .person .lines .l{display:flex;justify-content:space-between;gap:10px}
+  .person .total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+  .person .total .lab{font-size:12px;color:var(--ink3)}
+  .person .total .amt{font-size:19px;font-weight:800;color:var(--red);letter-spacing:-.3px}
+  .person .copy{margin-top:9px;width:100%}
+
+  .tip{font-size:11.5px;color:var(--ink3);line-height:1.75;margin-top:10px}
+  .tip b{color:var(--ink2)}
+
+  .modal{position:fixed;inset:0;background:rgba(15,18,24,.45);display:none;z-index:100;padding:20px}
+  .modal.on{display:flex;align-items:center;justify-content:center}
+  .mbox{background:#fff;border-radius:14px;width:min(760px,100%);max-height:84vh;display:flex;
+    flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(20,22,26,.22)}
+  .mhead{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+  .mhead .mt{font-size:14px;font-weight:700;white-space:nowrap}
+  .mhead input{flex:1}
+  .mlist{overflow:auto;padding:8px 10px 14px}
+  .pitem{display:flex;gap:11px;align-items:center;padding:8px 8px;border-radius:10px;cursor:pointer}
+  .pitem:hover{background:var(--accent-soft)}
+  .pitem img{width:46px;height:46px;object-fit:cover;border-radius:8px;background:#f2f3f5;flex:0 0 46px}
+  .pitem .pt{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pitem .pp{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap;margin-left:auto}
+  .pitem .pi{font-size:11px;color:var(--ink3);margin-top:2px}
+  .mfoot{padding:10px 16px;border-top:1px solid var(--line);text-align:right}
+
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(12px);
+    background:rgba(20,22,26,.92);color:#fff;font-size:13px;padding:10px 18px;border-radius:10px;
+    opacity:0;pointer-events:none;transition:.22s;z-index:200}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:720px){
+    .hwrap,main{padding-left:13px;padding-right:13px}
+    .panel{padding:13px 14px}
+    .row select{min-width:110px;flex:1}
+    h1{font-size:17px}
+    .people{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="titlerow">
+      <h1>拼团结算</h1>
+      <span class="sub">共同出资 · 净成本按认领商品分摊</span>
+      <a class="back" href="index.html">&larr; 返回情报站</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="panel">
+    <div class="ptitle">拼团信息</div>
+    <div class="row">
+      <div class="grow"><input id="gname" placeholder="拼团名称，如 2026-12 鹰角拼团" maxlength="60"></div>
+    </div>
+    <div class="row">
+      <label class="fl">分摊基准</label>
+      <select id="rule">
+        <option value="proportional">按认领商品原价比例</option>
+        <option value="perItem">按件数均摊</option>
+        <option value="equal">按人头绝对均分</option>
+      </select>
+      <label class="fl">运费分摊</label>
+      <select id="shipRule">
+        <option value="follow">跟随主基准</option>
+        <option value="head">按人头均分</option>
+        <option value="perItem">按件数</option>
+      </select>
+    </div>
+    <div class="tip">无人认领商品的成本与闲鱼回款由全员共同承担，按上面的主基准一起分摊。</div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle">成员<span class="hint">参与拼团的人</span></div>
+    <div class="row">
+      <div class="grow"><input id="mname" placeholder="输入成员名字，回车添加" maxlength="20"></div>
+      <button class="btn" id="addMember">添加成员</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle">商品与认领
+      <span class="hint">无人认领的填闲鱼到手净额</span>
+      <span class="sp">
+        <button class="btn2" id="pickFromLib">从情报库添加</button>
+        <button class="btn2" id="addManual">手动添加</button>
+      </span>
+    </div>
+    <div class="tblwrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th class="nm">商品名称</th>
+            <th class="num">原价 ¥</th>
+            <th class="num">数量</th>
+            <th class="own">归属</th>
+            <th class="num">闲鱼到手净额 ¥</th>
+            <th style="width:58px"></th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+    </div>
+    <div id="itemsEmpty" class="empty-mini">还没有商品，点右上「从情报库添加」或「手动添加」。</div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle">整单费用</div>
+    <div class="row">
+      <label class="fl">运费</label>
+      <input id="feeShipping" type="number" min="0" step="0.01" value="0" style="width:120px">
+      <label class="fl">优惠合计</label>
+      <input id="feeDiscount" type="number" min="0" step="0.01" value="0" style="width:120px">
+      <label class="fl">其他费用</label>
+      <input id="feeOther" type="number" min="0" step="0.01" value="0" style="width:120px">
+    </div>
+    <div class="tip">优惠合计填正数，例如满减+券共 50 元就填 50，计算时自动从总支出里扣除。</div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle">结算
+      <span class="sp">
+        <button class="btn2" id="copyAll">复制全部账单</button>
+        <button class="btn2" id="exportJson">导出存档</button>
+        <button class="btn2" id="importJson">导入存档</button>
+        <button class="btn2" id="resetAll">清空</button>
+      </span>
+    </div>
+    <div class="sumline" id="sumline"></div>
+    <div class="people" id="people"></div>
+    <div class="tip">数据保存在本机浏览器里，换设备或清理浏览器数据会丢失，重要拼团请先「导出存档」。</div>
+  </section>
+
+</main>
+
+<div class="modal" id="picker">
+  <div class="mbox">
+    <div class="mhead">
+      <span class="mt">从情报库选商品</span>
+      <input id="pq" placeholder="搜索商品名 / IP / 渠道" autocomplete="off">
+    </div>
+    <div class="mlist" id="plist"></div>
+    <div class="mfoot"><button class="btn2" id="pickerClose">关闭</button></div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "guzi_group_v1";
+
+  var S = {
+    name: "", members: [], items: [],
+    fees: { shipping: 0, discount: 0, other: 0 },
+    rule: "proportional", shipRule: "follow"
+  };
+
+  var LIB = null;      // 情报库商品（仅人民币）
+  var pickerData = [];
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+  function num(v){ var n = parseFloat(v); return isFinite(n) ? n : 0; }
+  function money(n){
+    var v = Math.round(n * 100) / 100;
+    return v.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+  }
+  function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function(){ t.classList.remove("on"); }, 1800);
+  }
+
+  /* ---------- 存取 ---------- */
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && typeof d === "object") {
+        S.name = d.name || "";
+        S.members = Array.isArray(d.members) ? d.members : [];
+        S.items = Array.isArray(d.items) ? d.items.map(function(it){
+          return {
+            id: it.id || uid("i"), name: it.name || "", price: num(it.price),
+            qty: Math.max(1, parseInt(it.qty, 10) || 1),
+            owner: it.owner || "", resale: num(it.resale)
+          };
+        }) : [];
+        S.fees = { shipping: num(d.fees && d.fees.shipping), discount: num(d.fees && d.fees.discount), other: num(d.fees && d.fees.other) };
+        S.rule = d.rule === "perItem" || d.rule === "equal" ? d.rule : "proportional";
+        S.shipRule = d.shipRule === "head" || d.shipRule === "perItem" ? d.shipRule : "follow";
+      }
+    } catch(e){}
+  }
+
+  /* ---------- 渲染：成员 ---------- */
+  function renderMembers(){
+    var box = $("chips");
+    if (!S.members.length) { box.innerHTML = '<div class="empty-mini">还没有成员。</div>'; return; }
+    var html = "";
+    S.members.forEach(function(m){
+      html += '<span class="chip">' + esc(m.name) +
+              '<button data-del="' + m.id + '" title="移除">&times;</button></span>';
+    });
+    box.innerHTML = html;
+  }
+
+  function ownerOptions(sel){
+    var html = '<option value="">无人认领</option>';
+    S.members.forEach(function(m){
+      html += '<option value="' + m.id + '"' + (m.id === sel ? " selected" : "") + '>' + esc(m.name) + '</option>';
+    });
+    return html;
+  }
+
+  /* ---------- 渲染：商品表 ---------- */
+  function renderItems(){
+    var body = $("itemsBody");
+    $("itemsEmpty").style.display = S.items.length ? "none" : "block";
+    var html = "";
+    S.items.forEach(function(it){
+      var noOwner = !it.owner;
+      html += "<tr data-id=\"" + it.id + "\">" +
+        '<td><input class="i-name" data-f="name" value="' + esc(it.name) + '" placeholder="商品名称"></td>' +
+        '<td><input class="i-price" data-f="price" type="number" min="0" step="0.01" value="' + (it.price || "") + '"></td>' +
+        '<td><input class="i-qty" data-f="qty" type="number" min="1" step="1" value="' + it.qty + '"></td>' +
+        '<td><select class="i-owner" data-f="owner">' + ownerOptions(it.owner) + "</select></td>" +
+        '<td><input class="i-resale" data-f="resale" type="number" min="0" step="0.01" value="' +
+          (it.resale || "") + '"' + (noOwner ? "" : " disabled") + ' placeholder="' + (noOwner ? "卖出到手" : "—") + '"></td>' +
+        '<td class="c"><button class="btn3 del" data-delitem="' + it.id + '">删除</button></td>' +
+        "</tr>";
+    });
+    body.innerHTML = html;
+  }
+
+  /* ---------- 计算 ---------- */
+  function calc(){
+    var goods = 0, claimedPrice = 0, claimedQty = 0, resale = 0;
+    var perPrice = {}, perQty = {};
+    var detail = {};
+
+    S.members.forEach(function(m){ perPrice[m.id] = 0; perQty[m.id] = 0; detail[m.id] = []; });
+
+    S.items.forEach(function(it){
+      var line = num(it.price) * Math.max(1, it.qty);
+      goods += line;
+      if (it.owner && perPrice.hasOwnProperty(it.owner)) {
+        claimedPrice += line;
+        claimedQty += Math.max(1, it.qty);
+        perPrice[it.owner] += line;
+        perQty[it.owner] += Math.max(1, it.qty);
+        detail[it.owner].push({ name: it.name, qty: it.qty, price: num(it.price), line: line });
+      } else {
+        resale += num(it.resale);
+      }
+    });
+
+    var shipping = num(S.fees.shipping);
+    var discount = num(S.fees.discount);
+    var other = num(S.fees.other);
+    var netCost = goods + shipping + other - discount - resale;
+
+    // 主基准权重
+    var weights = {}, base = 0;
+    if (S.rule === "perItem") {
+      S.members.forEach(function(m){ weights[m.id] = perQty[m.id]; base += perQty[m.id]; });
+    } else if (S.rule === "equal") {
+      S.members.forEach(function(m){ weights[m.id] = 1; base += 1; });
+    } else {
+      S.members.forEach(function(m){ weights[m.id] = perPrice[m.id]; base += perPrice[m.id]; });
+    }
+    var n = S.members.length;
+    function share(m){ return base > 0 ? weights[m.id] / base : (n ? 1 / n : 0); }
+
+    // 运费权重
+    var shipShare = {};
+    if (S.shipRule === "head") {
+      S.members.forEach(function(m){ shipShare[m.id] = n ? 1 / n : 0; });
+    } else if (S.shipRule === "perItem") {
+      S.members.forEach(function(m){ shipShare[m.id] = claimedQty > 0 ? perQty[m.id] / claimedQty : (n ? 1 / n : 0); });
+    } else {
+      S.members.forEach(function(m){ shipShare[m.id] = share(m); });
+    }
+
+    var rows = S.members.map(function(m){
+      var s = share(m);
+      var ownGoods = perPrice[m.id];
+      var fShip = shipping * shipShare[m.id];
+      var fDis = -discount * s;
+      var fOth = other * s;
+      var fRes = -resale * s;
+      var pay = (goods + other - discount - resale) * s + fShip;
+      return {
+        id: m.id, name: m.name, pct: s, ownGoods: ownGoods, qty: perQty[m.id],
+        fShip: fShip, fDis: fDis, fOth: fOth, fRes: fRes, pay: pay, items: detail[m.id]
+      };
+    });
+
+    return {
+      goods: goods, shipping: shipping, discount: discount, other: other,
+      resale: resale, netCost: netCost, rows: rows
+    };
+  }
+
+  /* ---------- 渲染：结算 ---------- */
+  function renderSummary(){
+    var r = calc();
+    $("sumline").innerHTML =
+      '<div><span class="k">商品合计</span><b>¥' + money(r.goods) + "</b></div>" +
+      '<div><span class="k">运费</span><b>¥' + money(r.shipping) + "</b></div>" +
+      '<div><span class="k">其他费用</span><b>¥' + money(r.other) + "</b></div>" +
+      '<div><span class="k">优惠</span><b>-¥' + money(r.discount) + "</b></div>" +
+      '<div><span class="k">闲鱼回款</span><b>-¥' + money(r.resale) + "</b></div>" +
+      '<div class="net"><span class="k">净成本</span><b>¥' + money(r.netCost) + "</b></div>";
+
+    if (!S.members.length) {
+      $("people").innerHTML = '<div class="empty-mini">先在上方添加成员。</div>';
+      return;
+    }
+
+    var html = "";
+    r.rows.forEach(function(p, idx){
+      var itemsHtml = p.items.length
+        ? "<ul>" + p.items.map(function(x){
+            return "<li>" + esc(x.name) + " &times;" + x.qty + "　¥" + money(x.line) + "</li>";
+          }).join("") + "</ul>"
+        : '<div class="empty-mini" style="padding:0 0 8px">未认领商品</div>';
+
+      html += '<div class="person">' +
+        '<div class="ph"><span class="pn">' + esc(p.name) + "</span>" +
+          '<span class="pct">占 ' + (p.pct * 100).toFixed(1) + "%</span></div>" +
+        itemsHtml +
+        '<div class="lines">' +
+          '<div class="l"><span>认领商品小计</span><span>¥' + money(p.ownGoods) + "</span></div>" +
+          '<div class="l"><span>分摊运费</span><span>+¥' + money(p.fShip) + "</span></div>" +
+          '<div class="l"><span>分摊优惠</span><span>-' + money(Math.abs(p.fDis)) + "</span></div>" +
+          (p.fOth ? '<div class="l"><span>分摊其他</span><span>+¥' + money(p.fOth) + "</span></div>" : "") +
+          '<div class="l"><span>分摊回款</span><span>-' + money(Math.abs(p.fRes)) + "</span></div>" +
+        "</div>" +
+        '<div class="total"><span class="lab">应付</span><span class="amt">¥' + money(p.pay) + "</span></div>" +
+        '<button class="btn2 copy" data-copy="' + idx + '">复制该成员账单</button>' +
+      "</div>";
+    });
+    $("people").innerHTML = html;
+    $("people")._rows = r.rows;
+  }
+
+  function billText(p){
+    var t = "【拼团结算】" + (S.name || "未命名拼团") + "\n" + p.name + "\n";
+    if (p.items.length) {
+      p.items.forEach(function(x){ t += "· " + x.name + " ×" + x.qty + "　¥" + money(x.line) + "\n"; });
+    } else {
+      t += "· 未认领商品（共同分摊）\n";
+    }
+    t += "认领小计 ¥" + money(p.ownGoods) + "　占比 " + (p.pct * 100).toFixed(1) + "%\n";
+    t += "分摊运费 +¥" + money(p.fShip) + "\n";
+    t += "分摊优惠 -¥" + money(Math.abs(p.fDis)) + "\n";
+    if (p.fOth) t += "分摊其他 +¥" + money(p.fOth) + "\n";
+    t += "分摊回款 -¥" + money(Math.abs(p.fRes)) + "\n";
+    t += "应付合计 ¥" + money(p.pay);
+    return t;
+  }
+
+  function copyText(txt, okMsg){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); toast(okMsg); }
+      catch(e){ toast("复制失败，请手动选择文本"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function(){ toast(okMsg); }, fallback);
+    } else { fallback(); }
+  }
+
+  function renderAll(){
+    $("gname").value = S.name;
+    $("rule").value = S.rule;
+    $("shipRule").value = S.shipRule;
+    $("feeShipping").value = S.fees.shipping || "";
+    $("feeDiscount").value = S.fees.discount || "";
+    $("feeOther").value = S.fees.other || "";
+    renderMembers();
+    renderItems();
+    renderSummary();
+  }
+
+  /* ---------- 事件：基础字段 ---------- */
+  $("gname").addEventListener("input", function(){ S.name = this.value; save(); renderSummary(); });
+  $("rule").addEventListener("change", function(){ S.rule = this.value; save(); renderSummary(); });
+  $("shipRule").addEventListener("change", function(){ S.shipRule = this.value; save(); renderSummary(); });
+  ["Shipping", "Discount", "Other"].forEach(function(k){
+    $("fee" + k).addEventListener("input", function(){
+      S.fees[k.toLowerCase()] = num(this.value); save(); renderSummary();
+    });
+  });
+
+  /* ---------- 事件：成员 ---------- */
+  function addMember(){
+    var inp = $("mname");
+    var nm = (inp.value || "").trim();
+    if (!nm) { inp.focus(); return; }
+    if (S.members.some(function(m){ return m.name === nm; })) { toast("成员已存在"); return; }
+    S.members.push({ id: uid("m"), name: nm });
+    inp.value = "";
+    save(); renderMembers(); renderItems(); renderSummary();
+  }
+  $("addMember").addEventListener("click", addMember);
+  $("mname").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); addMember(); } });
+
+  $("chips").addEventListener("click", function(e){
+    var b = e.target.closest("[data-del]");
+    if (!b) return;
+    var id = b.getAttribute("data-del");
+    S.members = S.members.filter(function(m){ return m.id !== id; });
+    S.items.forEach(function(it){ if (it.owner === id) it.owner = ""; });
+    save(); renderMembers(); renderItems(); renderSummary();
+  });
+
+  /* ---------- 事件：商品 ---------- */
+  $("itemsBody").addEventListener("input", function(e){
+    var inp = e.target;
+    var tr = inp.closest("tr");
+    if (!tr) return;
+    var id = tr.getAttribute("data-id");
+    var it = S.items.filter(function(x){ return x.id === id; })[0];
+    if (!it) return;
+    var f = inp.getAttribute("data-f");
+    if (!f) return;
+    if (f === "name") it.name = inp.value;
+    else if (f === "price") it.price = num(inp.value);
+    else if (f === "qty") it.qty = Math.max(1, parseInt(inp.value, 10) || 1);
+    else if (f === "resale") it.resale = num(inp.value);
+    save(); renderSummary();
+  });
+
+  $("itemsBody").addEventListener("change", function(e){
+    var sel = e.target;
+    if (sel.getAttribute("data-f") !== "owner") return;
+    var tr = sel.closest("tr");
+    var id = tr.getAttribute("data-id");
+    var it = S.items.filter(function(x){ return x.id === id; })[0];
+    if (!it) return;
+    it.owner = sel.value;
+    if (it.owner) it.resale = 0;
+    save(); renderItems(); renderSummary();
+  });
+
+  $("itemsBody").addEventListener("click", function(e){
+    var b = e.target.closest("[data-delitem]");
+    if (!b) return;
+    var id = b.getAttribute("data-delitem");
+    S.items = S.items.filter(function(x){ return x.id !== id; });
+    save(); renderItems(); renderSummary();
+  });
+
+  $("addManual").addEventListener("click", function(){
+    S.items.push({ id: uid("i"), name: "", price: 0, qty: 1, owner: "", resale: 0 });
+    save(); renderItems(); renderSummary();
+    var rows = $("itemsBody").querySelectorAll("tr");
+    var last = rows[rows.length - 1];
+    if (last) { var nm = last.querySelector(".i-name"); if (nm) nm.focus(); }
+  });
+
+  /* ---------- 情报库选品 ---------- */
+  function loadLib(cb){
+    if (LIB) { cb(); return; }
+    fetch("data/items.json", { cache: "no-cache" })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var arr = (d && d.items) ? d.items : (Array.isArray(d) ? d : []);
+        LIB = arr.filter(function(x){ return (x.cur || "CNY") === "CNY"; })
+                 .filter(function(x){ return num(x.p) > 0; });
+        cb();
+      })
+      .catch(function(){ toast("情报库加载失败，请检查网络"); LIB = null; });
+  }
+
+  function renderPicker(kw){
+    kw = (kw || "").trim().toLowerCase();
+    var list = LIB || [];
+    var out = [];
+    for (var i = 0; i < list.length && out.length < 60; i++) {
+      var x = list[i];
+      var hay = (x.t || "") + " " + (x.ip || "") + " " + (x.ch || "") + " " + (x.cat || "");
+      if (!kw || hay.toLowerCase().indexOf(kw) >= 0) out.push(x);
+    }
+    if (!out.length) { $("plist").innerHTML = '<div class="empty-mini">没有匹配的商品。</div>'; return; }
+    pickerData = out;
+    $("plist").innerHTML = out.map(function(x, i){
+      return '<div class="pitem" data-pick="' + i + '">' +
+        '<img src="assets/images/' + esc(x.sid) + '.thumb.jpg" loading="lazy" alt="">' +
+        '<div><div class="pt">' + esc(x.t) + '</div><div class="pi">' + esc(x.ip || "") + " · " + esc(x.ch || "") + "</div></div>" +
+        '<div class="pp">¥' + money(num(x.p)) + "</div></div>";
+    }).join("");
+  }
+
+  $("pickFromLib").addEventListener("click", function(){
+    loadLib(function(){ $("picker").classList.add("on"); $("pq").value = ""; renderPicker(""); $("pq").focus(); });
+  });
+  $("pickerClose").addEventListener("click", function(){ $("picker").classList.remove("on"); });
+  $("picker").addEventListener("click", function(e){
+    if (e.target === $("picker")) $("picker").classList.remove("on");
+  });
+  $("pq").addEventListener("input", function(){ renderPicker(this.value); });
+  $("plist").addEventListener("click", function(e){
+    var el = e.target.closest("[data-pick]");
+    if (!el) return;
+    var x = pickerData[parseInt(el.getAttribute("data-pick"), 10)];
+    if (!x) return;
+    S.items.push({ id: uid("i"), name: x.t || "", price: num(x.p), qty: 1, owner: "", resale: 0 });
+    save(); renderItems(); renderSummary();
+    toast("已添加：" + (x.t || "").slice(0, 18));
+  });
+
+  /* ---------- 复制 / 导入导出 ---------- */
+  $("people").addEventListener("click", function(e){
+    var b = e.target.closest("[data-copy]");
+    if (!b) return;
+    var rows = $("people")._rows || [];
+    var p = rows[parseInt(b.getAttribute("data-copy"), 10)];
+    if (!p) return;
+    copyText(billText(p), "已复制 " + p.name + " 的账单");
+  });
+
+  $("copyAll").addEventListener("click", function(){
+    var r = calc();
+    if (!S.members.length) { toast("先添加成员"); return; }
+    var parts = [ "【拼团结算】" + (S.name || "未命名拼团"),
+      "商品合计 ¥" + money(r.goods) + "｜运费 ¥" + money(r.shipping) +
+      "｜优惠 -¥" + money(r.discount) + "｜回款 -¥" + money(r.resale) +
+      "｜净成本 ¥" + money(r.netCost), "" ];
+    r.rows.forEach(function(p){ parts.push(billText(p)); parts.push(""); });
+    copyText(parts.join("\n"), "已复制全部账单");
+  });
+
+  $("exportJson").addEventListener("click", function(){
+    var blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "拼团存档_" + (S.name || "未命名").replace(/[\\/:*?"<>|]/g, "_") + "_" +
+      new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+    toast("存档已导出");
+  });
+
+  $("importJson").addEventListener("click", function(){ $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      try {
+        var d = JSON.parse(rd.result);
+        if (!d || !Array.isArray(d.members)) throw new Error("格式不对");
+        S.name = d.name || "";
+        S.members = d.members.map(function(m){ return { id: m.id || uid("m"), name: m.name || "" }; });
+        S.items = (d.items || []).map(function(it){
+          return { id: it.id || uid("i"), name: it.name || "", price: num(it.price),
+                   qty: Math.max(1, parseInt(it.qty, 10) || 1), owner: it.owner || "", resale: num(it.resale) };
+        });
+        S.fees = { shipping: num(d.fees && d.fees.shipping), discount: num(d.fees && d.fees.discount), other: num(d.fees && d.fees.other) };
+        S.rule = d.rule === "perItem" || d.rule === "equal" ? d.rule : "proportional";
+        S.shipRule = d.shipRule === "head" || d.shipRule === "perItem" ? d.shipRule : "follow";
+        save(); renderAll(); toast("存档已导入");
+      } catch(err){ toast("导入失败：文件格式不正确"); }
+      $("fileInput").value = "";
+    };
+    rd.readAsText(f, "utf-8");
+  });
+
+  $("resetAll").addEventListener("click", function(){
+    if (!confirm("确定清空当前拼团的全部成员、商品和费用？")) return;
+    S = { name: "", members: [], items: [], fees: { shipping: 0, discount: 0, other: 0 },
+          rule: "proportional", shipRule: "follow" };
+    save(); renderAll(); toast("已清空");
+  });
+
+  /* ---------- 启动 ---------- */
+  load();
+  renderAll();
+})();
+</script>
+</body>
+</html>
