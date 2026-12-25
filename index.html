@@ -114,6 +114,7 @@
     background:var(--accent);color:#fff;border-radius:10px;font-size:13.5px;font-weight:600}
   .openbtn:hover{background:#1a5fd0}
   .footnote{margin-top:16px;font-size:11.5px;color:var(--ink3);line-height:1.7}
+  .tag.role{background:#eaf6ee;color:#1c7a43}
 
   footer{max-width:1440px;margin:0 auto;padding:0 22px 50px;font-size:11.5px;color:var(--ink3);line-height:1.9}
   footer b{color:var(--ink2)}
@@ -137,6 +138,7 @@
       <h1>周边情报站</h1>
       <span class="sub">官方厂家侧 · 新发售与在售商品</span>
       <span class="ver" id="ver">v1.0</span>
+      <a class="glink" href="roles.html">角色榜</a>
       <a class="glink" href="group.html">拼团工具</a>
     </div>
     <div class="stats" id="stats"><div class="stat">正在载入数据…</div></div>
@@ -147,6 +149,7 @@
       <input id="q" type="search" placeholder="搜索商品名、IP、渠道…" autocomplete="off">
     </div>
     <select id="ip"><option value="">全部 IP</option></select>
+    <select id="role"><option value="">全部角色</option></select>
     <select id="cat"><option value="">全部品类</option></select>
     <select id="channel"><option value="">全部渠道</option></select>
     <select id="status">
@@ -188,7 +191,7 @@
 const PAGE = 120;      // 每次追加条数
 const EAGER = 36;      // 首批直接加载，避免首屏空白
 
-const S = { all:[], view:[], shown:0, ip:'', cat:'', channel:'', status:'', type:'', q:'' };
+const S = { all:[], view:[], shown:0, ip:'', role:'', cat:'', channel:'', status:'', type:'', q:'' };
 const $ = id => document.getElementById(id);
 const esc = s => (s==null?'':String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
 const IMG = sid => 'assets/images/' + sid;
@@ -221,6 +224,7 @@ function cardHTML(it, eager){
       ${moneyHTML(it.p, it.cur)}
       <div class="tagrow">
         <span class="tag ip">${esc(it.ip)}</span>
+        ${(it.roles||[]).length ? `<span class="tag role">${esc(it.roles.slice(0,2).join(' / '))}${it.roles.length>2?' +'+(it.roles.length-2):''}</span>` : ''}
         ${it.cat ? `<span class="tag cat">${esc(it.cat)}</span>` : ''}
       </div>
     </div>
@@ -236,11 +240,12 @@ function applyFilter(){
   const q = S.q.toLowerCase();
   S.view = S.all.filter(it =>
     (!S.ip      || it.ip === S.ip) &&
+    (!S.role    || (it.roles||[]).includes(S.role)) &&
     (!S.cat     || it.cat === S.cat) &&
     (!S.channel || it.ch === S.channel) &&
     (!S.status  || it.st === S.status) &&
     (!S.type    || it.ty === S.type) &&
-    (!q || (it.t + ' ' + it.ip + ' ' + it.ch).toLowerCase().includes(q))
+    (!q || (it.t + ' ' + it.ip + ' ' + it.ch + ' ' + (it.roles||[]).join(' ')).toLowerCase().includes(q))
   );
   S.view.sort((a,b) =>
     (statRank[a.st]||9) - (statRank[b.st]||9) ||
@@ -266,7 +271,7 @@ function appendPage(first){
   else $('grid').insertAdjacentHTML('beforeend', html);
   S.shown += slice.length;
 
-  const conds = [S.ip, S.cat, S.channel, S.status, S.q].filter(Boolean).join(' · ');
+  const conds = [S.ip, S.role, S.cat, S.channel, S.status, S.q].filter(Boolean).join(' · ');
   $('countline').innerHTML = `已展示 <b>${S.shown}</b> / 共 <b>${S.view.length}</b> 条` +
     (conds ? ` · 条件：${esc(conds)}` : '');
   updateMore();
@@ -295,6 +300,7 @@ function openDetail(sid){
     <div class="dprice">${priceTxt}</div>
     <table class="kv">
       <tr><td>所属 IP</td><td>${esc(it.ip)}</td></tr>
+      <tr><td>角色</td><td>${(it.roles||[]).length ? esc(it.roles.join('、')) : '<span style="color:var(--ink3)">—（系列／场景周边，无指定角色）</span>'}</td></tr>
       <tr><td>品类</td><td>${esc(it.cat || '—')}</td></tr>
       <tr><td>渠道</td><td>${esc(it.ch)}　<span class="tag">${it.ty==='official'?'官方':'同人'}</span></td></tr>
       <tr><td>状态</td><td><span class="state st-${esc(it.st)}" style="position:static;display:inline-block">${esc(it.st)}</span></td></tr>
@@ -321,15 +327,34 @@ function buildMeta(all){
   const catCnt = cnt('cat', x => x.cat);
   const chCnt = cnt('ch');
 
+  const roleSet = new Set();
+  all.forEach(x => (x.roles||[]).forEach(r => roleSet.add(x.ip + '|' + r)));
+
   $('stats').innerHTML = `
     <div class="stat"><b>${all.length}</b>在售商品</div>
     <div class="stat"><b>${realIp.length}</b>个 IP</div>
+    <div class="stat"><b>${roleSet.size}</b>个角色有周边</div>
     <div class="stat"><b>${chCnt.length}</b>个官方渠道</div>
     <div class="stat">共 ${catCnt.length} 个品类</div>`;
 
   ipCnt.forEach(([k,v]) => $('ip').add(new Option(`${k}（${v}）`, k)));
   catCnt.forEach(([k,v]) => $('cat').add(new Option(`${k}（${v}）`, k)));
   chCnt.forEach(([k,v]) => $('channel').add(new Option(`${k}（${v}）`, k)));
+}
+
+/* 角色下拉：随所选 IP 联动，只列当前范围内真实有周边的角色 */
+function buildRoleOptions(){
+  const sel = $('role');
+  const m = new Map();
+  S.all.forEach(x => {
+    if (S.ip && x.ip !== S.ip) return;
+    (x.roles||[]).forEach(r => m.set(r, (m.get(r)||0) + 1));
+  });
+  const arr = [...m.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0], 'zh'));
+  sel.innerHTML = '<option value="">全部角色</option>' +
+    arr.map(([r,c]) => `<option value="${esc(r)}">${esc(r)}（${c}）</option>`).join('');
+  if (S.role && !m.has(S.role)) S.role = '';
+  sel.value = S.role;
 }
 
 async function boot(){
@@ -340,7 +365,16 @@ async function boot(){
     const data = await res.json();
     S.all = data.items || [];
     $('ver').textContent = 'v1.0 · ' + (data.generated_at || '');
+    /* 支持从角色榜带参跳转：index.html?ip=xx&role=yy */
+    const u = new URLSearchParams(location.search);
+    const pIp = u.get('ip') || '', pRole = u.get('role') || '';
+    S.ip = pIp;
     buildMeta(S.all);
+    if (pIp) $('ip').value = pIp;
+    buildRoleOptions();
+    if (pRole && S.all.some(x => (!pIp || x.ip === pIp) && (x.roles||[]).includes(pRole))){
+      S.role = pRole; $('role').value = pRole;
+    }
     $('grid').innerHTML = '';
     applyFilter();
   }catch(e){
@@ -353,7 +387,8 @@ async function boot(){
 /* ---------- 事件 ---------- */
 let deb;
 $('q').addEventListener('input', e => { clearTimeout(deb); deb = setTimeout(() => { S.q = e.target.value.trim(); applyFilter(); }, 240); });
-$('ip').addEventListener('change', e => { S.ip = e.target.value; applyFilter(); });
+$('ip').addEventListener('change', e => { S.ip = e.target.value; buildRoleOptions(); applyFilter(); });
+$('role').addEventListener('change', e => { S.role = e.target.value; applyFilter(); });
 $('cat').addEventListener('change', e => { S.cat = e.target.value; applyFilter(); });
 $('channel').addEventListener('change', e => { S.channel = e.target.value; applyFilter(); });
 $('status').addEventListener('change', e => { S.status = e.target.value; applyFilter(); });
@@ -363,8 +398,9 @@ $('type').addEventListener('click', e => {
   b.classList.add('on'); S.type = b.dataset.t; applyFilter();
 });
 $('reset').addEventListener('click', () => {
-  S.ip = S.cat = S.channel = S.status = S.type = S.q = '';
+  S.ip = S.role = S.cat = S.channel = S.status = S.type = S.q = '';
   $('q').value = ''; $('ip').value = ''; $('cat').value = ''; $('channel').value = ''; $('status').value = '';
+  buildRoleOptions();
   [...$('type').children].forEach((x,i) => x.classList.toggle('on', i === 0));
   applyFilter();
 });

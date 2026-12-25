@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色榜 · 周边情报站</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1b1f27; --ink2:#5b6270; --ink3:#8a9099;
+    --line:#e6e8ec; --accent:#1e6fdd; --red:#c8352c; --green:#1c7a43;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  a{color:inherit;text-decoration:none}
+  header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .hwrap{max-width:1440px;margin:0 auto;padding:18px 22px 12px}
+  .titlerow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{font-size:19px;margin:0;letter-spacing:-.2px}
+  .sub{font-size:12px;color:var(--ink3)}
+  .ver{font-size:11px;color:var(--ink3);background:var(--bg);padding:2px 7px;border-radius:5px}
+  .glink{margin-left:auto;font-size:12.5px;color:var(--accent);font-weight:600}
+  .glink+.glink{margin-left:14px}
+  .stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--ink3)}
+  .stats b{display:block;font-size:20px;color:var(--ink);font-weight:800;letter-spacing:-.4px}
+  .bar{max-width:1440px;margin:0 auto;padding:10px 22px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .search{position:relative;flex:1;min-width:200px;max-width:340px}
+  .search input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:9px;
+    background:#fff;font-size:13px;outline:none}
+  .search input:focus{border-color:var(--accent)}
+  select{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13px;
+    color:var(--ink);max-width:180px}
+  .seg{display:flex;background:#eef0f3;border-radius:9px;padding:3px}
+  .seg button{border:0;background:transparent;padding:6px 13px;border-radius:7px;font-size:12.5px;
+    color:var(--ink2);cursor:pointer;font-weight:600}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  main{max-width:1440px;margin:0 auto;padding:8px 22px 60px}
+  .countline{font-size:12.5px;color:var(--ink3);margin:6px 0 14px}
+  .countline b{color:var(--ink)}
+  .ipsec{margin-bottom:26px}
+  .ipsechd{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding-bottom:8px;
+    border-bottom:1px solid var(--line)}
+  .ipsechd h2{font-size:15px;margin:0;letter-spacing:-.2px}
+  .ipsechd .src{font-size:11.5px;color:var(--ink3)}
+  .ipsechd .cnt{margin-left:auto;font-size:12px;color:var(--ink2)}
+  .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:8px}
+  .rc{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;
+    display:flex;flex-direction:column;gap:3px;transition:.15s}
+  .rc.on{cursor:pointer}
+  .rc.on:hover{border-color:var(--accent);box-shadow:0 2px 10px rgba(30,111,221,.12);transform:translateY(-1px)}
+  .rc .n{font-size:13.5px;font-weight:700;line-height:1.35}
+  .rc .m{font-size:11.5px;color:var(--ink3)}
+  .rc .m em{font-style:normal;color:var(--green);font-weight:700}
+  .rc .tagx{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;
+    background:#eaf6ee;color:var(--green);margin-right:4px}
+  .rc.zero{background:#fbfbfc;opacity:.62}
+  .empty{padding:40px 0;text-align:center;color:var(--ink3);font-size:13px}
+  footer{max-width:1440px;margin:0 auto;padding:0 22px 50px;font-size:11.5px;color:var(--ink3);line-height:1.9}
+  footer b{color:var(--ink2)}
+  @media (max-width:720px){
+    .hwrap,.bar,main,footer{padding-left:14px;padding-right:14px}
+    .rgrid{grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:6px}
+    .rc .n{font-size:12.5px}
+    .stats{gap:16px}
+    select{max-width:140px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="titlerow">
+      <h1>角色榜</h1>
+      <span class="sub">各 IP 角色全表 · 官方周边产出量</span>
+      <span class="ver" id="ver">v1.0</span>
+      <a class="glink" href="index.html">商品情报</a>
+      <a class="glink" href="group.html">拼团工具</a>
+    </div>
+    <div class="stats" id="stats"><div class="stat">正在载入数据…</div></div>
+  </div>
+  <div class="bar">
+    <div class="search">
+      <input id="q" type="search" placeholder="搜索角色名…" autocomplete="off">
+    </div>
+    <select id="ip"><option value="">全部 IP</option></select>
+    <div class="seg" id="mode">
+      <button data-m="all" class="on">全部角色</button>
+      <button data-m="has">有周边</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="countline" id="countline">加载中…</div>
+  <div id="wrap"></div>
+</main>
+
+<footer>
+  <b>说明</b><br>
+  角色全表取自各 IP 官方 wiki / 官网公开角色名录，含尚未推出周边的角色；周边数量由 558 条官方在售商品标题抽取得出。<br>
+  多角色合并 SKU 计为每个角色各 1 件；异格形态（如「缄默德克萨斯」与「德克萨斯」）按异格名单独记录。无角色名的系列／场景周边不计入。
+</footer>
+
+<script>
+'use strict';
+const S = { roles:{}, items:[], q:'', ip:'', mode:'all' };
+const $ = id => document.getElementById(id);
+const esc = s => (s==null?'':String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
+
+function buildIndex(){
+  const m = new Map();   // ip -> Map(角色 -> [商品])
+  Object.keys(S.roles).forEach(ip => m.set(ip, new Map()));
+  S.items.forEach(it => {
+    (it.roles||[]).forEach(r => {
+      if (!m.has(it.ip)) m.set(it.ip, new Map());
+      const rm = m.get(it.ip);
+      if (!rm.has(r)) rm.set(r, []);
+      rm.get(r).push(it);
+    });
+  });
+  return m;
+}
+
+function render(){
+  const idx = buildIndex();
+  const q = S.q.toLowerCase();
+  let wrapHTML = '', total = 0, shownRoles = 0;
+  const ips = Object.keys(S.roles).filter(ip => !S.ip || ip === S.ip);
+
+  ips.forEach(ip => {
+    const meta = S.roles[ip];
+    const rm = idx.get(ip) || new Map();
+    let list = meta.roles.map(r => ({ name:r.name, en:r.en, items: rm.get(r.name) || [] }));
+    if (q) list = list.filter(x => x.name.toLowerCase().includes(q) || (x.en||'').toLowerCase().includes(q));
+    if (S.mode === 'has') list = list.filter(x => x.items.length);
+    list.sort((a,b) => b.items.length - a.items.length || a.name.localeCompare(b.name,'zh'));
+    if (!list.length) return;
+    shownRoles += list.length;
+    const hasCnt = list.filter(x => x.items.length).length;
+    total += hasCnt;
+    wrapHTML += `<section class="ipsec">
+      <div class="ipsechd">
+        <h2>${esc(ip)}</h2>
+        <span class="src">来源：${esc(meta.source)}</span>
+        <span class="cnt">全表 ${meta.roles.length} 个角色 · 本次展示 ${list.length} 个 · 有周边 ${hasCnt} 个</span>
+      </div>
+      <div class="rgrid">${list.map(x => {
+        const n = x.items.length;
+        const cats = [...new Set(x.items.map(i => i.cat).filter(Boolean))].slice(0,2);
+        return `<div class="rc ${n?'on':'zero'}" data-ip="${esc(ip)}" data-r="${esc(x.name)}">
+          <div class="n">${esc(x.name)}</div>
+          <div class="m">${n ? `<em>${n}</em> 件周边` : '暂无周边'}${x.en && x.en !== x.name ? ' · ' + esc(x.en) : ''}</div>
+          ${cats.length ? `<div class="m">${cats.map(c=>`<span class="tagx">${esc(c)}</span>`).join('')}</div>` : ''}
+        </div>`;
+      }).join('')}</div>
+    </section>`;
+  });
+
+  $('wrap').innerHTML = wrapHTML || '<div class="empty">没有匹配的角色</div>';
+  const conds = [S.ip, S.q, S.mode==='has'?'仅看有周边':''].filter(Boolean).join(' · ');
+  $('countline').innerHTML = `展示 <b>${shownRoles}</b> 个角色 · 其中有周边 <b>${total}</b> 个` +
+    (conds ? ` · 条件：${esc(conds)}` : '');
+}
+
+function buildMeta(){
+  const ips = Object.keys(S.roles);
+  const totalRoles = ips.reduce((a,ip) => a + S.roles[ip].roles.length, 0);
+  const hasSet = new Set();
+  S.items.forEach(it => (it.roles||[]).forEach(r => hasSet.add(it.ip + '|' + r)));
+  $('stats').innerHTML = `
+    <div class="stat"><b>${ips.length}</b>个 IP</div>
+    <div class="stat"><b>${totalRoles}</b>个角色（全表）</div>
+    <div class="stat"><b>${hasSet.size}</b>个角色有周边</div>
+    <div class="stat"><b>${S.items.length}</b>条商品基础数据</div>`;
+  ips.sort((a,b) => S.roles[b].roles.length - S.roles[a].roles.length)
+     .forEach(ip => $('ip').add(new Option(`${ip}（${S.roles[ip].roles.length}）`, ip)));
+}
+
+async function boot(){
+  try{
+    const [rr, dr] = await Promise.all([
+      fetch('data/roles.json', {cache:'no-cache'}),
+      fetch('data/items.json', {cache:'no-cache'})
+    ]);
+    if (!rr.ok || !dr.ok) throw new Error('HTTP ' + rr.status + '/' + dr.status);
+    const roles = await rr.json();
+    const items = await dr.json();
+    S.roles = roles.ips || {};
+    S.items = items.items || [];
+    $('ver').textContent = 'v1.0 · ' + (roles.version || '');
+    buildMeta();
+    render();
+  }catch(e){
+    $('wrap').innerHTML = `<div class="empty">数据载入失败：${esc(e.message)}。<br>
+      若为本地双击打开，浏览器会阻止读取数据文件，请用本地服务器访问或部署后再看。</div>`;
+    $('countline').textContent = '';
+  }
+}
+
+let deb;
+$('q').addEventListener('input', e => { clearTimeout(deb); deb = setTimeout(() => { S.q = e.target.value.trim(); render(); }, 200); });
+$('ip').addEventListener('change', e => { S.ip = e.target.value; render(); });
+$('mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('mode').children].forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); S.mode = b.dataset.m; render();
+});
+$('wrap').addEventListener('click', e => {
+  const c = e.target.closest('.rc.on'); if (!c) return;
+  const u = `index.html?ip=${encodeURIComponent(c.dataset.ip)}&role=${encodeURIComponent(c.dataset.r)}`;
+  window.location.href = u;
+});
+
+boot();
+</script>
+</body>
+</html>
