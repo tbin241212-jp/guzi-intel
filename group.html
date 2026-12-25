@@ -160,8 +160,14 @@
         <option value="head">按人头均分</option>
         <option value="perItem">按件数</option>
       </select>
+      <label class="fl">未认领项分摊</label>
+      <select id="unclaimRule">
+        <option value="follow">跟随主基准</option>
+        <option value="head">按人头均分</option>
+        <option value="perItem">按件数</option>
+      </select>
     </div>
-    <div class="tip">无人认领商品的成本与闲鱼回款由全员共同承担，按上面的主基准一起分摊。</div>
+    <div class="tip">未认领项＝没人认领的商品成本、以及它们的闲鱼回款。「跟随主基准」时按认领比例落到认领人身上；选「按人头均分」则不论有没有认领，全员一起承担这部分。</div>
   </section>
 
   <section class="panel">
@@ -247,11 +253,14 @@
   "use strict";
   var KEY = "guzi_group_v1";
 
-  var S = {
-    name: "", members: [], items: [],
-    fees: { shipping: 0, discount: 0, other: 0 },
-    rule: "proportional", shipRule: "follow"
-  };
+  function blankState(){
+    return {
+      name: "", members: [], items: [],
+      fees: { shipping: 0, discount: 0, other: 0 },
+      rule: "proportional", shipRule: "follow", unclaimRule: "follow"
+    };
+  }
+  var S = blankState();
 
   var LIB = null;      // 情报库商品（仅人民币）
   var pickerData = [];
@@ -265,8 +274,11 @@
   function num(v){ var n = parseFloat(v); return isFinite(n) ? n : 0; }
   function money(n){
     var v = Math.round(n * 100) / 100;
-    return v.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+    return Math.abs(v).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
   }
+  // 带符号金额：负数显示 -¥12.3，正数 ¥12.3
+  function sgn(n){ return (n < -0.004 ? "-¥" : "¥") + money(n); }
+  function clampNum(v, min){ var n = parseFloat(v); if (!isFinite(n)) return min; return n < min ? min : n; }
   function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
   function toast(msg){
@@ -278,8 +290,16 @@
   }
 
   /* ---------- 存取 ---------- */
+  function snapshot(){
+    // 存档时丢掉完全空白的商品行，避免存档里堆积空条目
+    var out = JSON.parse(JSON.stringify(S));
+    out.items = out.items.filter(function(it){
+      return (it.name && it.name.trim()) || num(it.price) > 0 || num(it.resale) > 0;
+    });
+    return out;
+  }
   function save(){
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+    try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch(e){}
   }
   function load(){
     try {
@@ -291,16 +311,30 @@
         S.members = Array.isArray(d.members) ? d.members : [];
         S.items = Array.isArray(d.items) ? d.items.map(function(it){
           return {
-            id: it.id || uid("i"), name: it.name || "", price: num(it.price),
+            id: it.id || uid("i"), name: it.name || "", price: clampNum(it.price, 0),
             qty: Math.max(1, parseInt(it.qty, 10) || 1),
-            owner: it.owner || "", resale: num(it.resale)
+            owner: it.owner || "", resale: clampNum(it.resale, 0)
           };
         }) : [];
         S.fees = { shipping: num(d.fees && d.fees.shipping), discount: num(d.fees && d.fees.discount), other: num(d.fees && d.fees.other) };
         S.rule = d.rule === "perItem" || d.rule === "equal" ? d.rule : "proportional";
         S.shipRule = d.shipRule === "head" || d.shipRule === "perItem" ? d.shipRule : "follow";
+        S.unclaimRule = d.unclaimRule === "head" || d.unclaimRule === "perItem" ? d.unclaimRule : "follow";
       }
     } catch(e){}
+  }
+
+  function adopt(d){
+    S.name = d.name || "";
+    S.members = (d.members || []).map(function(m){ return { id: m.id || uid("m"), name: m.name || "" }; });
+    S.items = (d.items || []).map(function(it){
+      return { id: it.id || uid("i"), name: it.name || "", price: clampNum(it.price, 0),
+               qty: Math.max(1, parseInt(it.qty, 10) || 1), owner: it.owner || "", resale: clampNum(it.resale, 0) };
+    });
+    S.fees = { shipping: clampNum(d.fees && d.fees.shipping, 0), discount: clampNum(d.fees && d.fees.discount, 0), other: clampNum(d.fees && d.fees.other, 0) };
+    S.rule = d.rule === "perItem" || d.rule === "equal" ? d.rule : "proportional";
+    S.shipRule = d.shipRule === "head" || d.shipRule === "perItem" ? d.shipRule : "follow";
+    S.unclaimRule = d.unclaimRule === "head" || d.unclaimRule === "perItem" ? d.unclaimRule : "follow";
   }
 
   /* ---------- 渲染：成员 ---------- */
@@ -345,7 +379,7 @@
 
   /* ---------- 计算 ---------- */
   function calc(){
-    var goods = 0, claimedPrice = 0, claimedQty = 0, resale = 0;
+    var goods = 0, claimedPrice = 0, claimedQty = 0, resale = 0, unclaimedGoods = 0;
     var perPrice = {}, perQty = {};
     var detail = {};
 
@@ -361,7 +395,8 @@
         perQty[it.owner] += Math.max(1, it.qty);
         detail[it.owner].push({ name: it.name, qty: it.qty, price: num(it.price), line: line });
       } else {
-        resale += num(it.resale);
+        unclaimedGoods += line;
+        resale += clampNum(it.resale, 0);
       }
     });
 
@@ -382,33 +417,41 @@
     var n = S.members.length;
     function share(m){ return base > 0 ? weights[m.id] / base : (n ? 1 / n : 0); }
 
-    // 运费权重
-    var shipShare = {};
-    if (S.shipRule === "head") {
-      S.members.forEach(function(m){ shipShare[m.id] = n ? 1 / n : 0; });
-    } else if (S.shipRule === "perItem") {
-      S.members.forEach(function(m){ shipShare[m.id] = claimedQty > 0 ? perQty[m.id] / claimedQty : (n ? 1 / n : 0); });
-    } else {
-      S.members.forEach(function(m){ shipShare[m.id] = share(m); });
+    function pickRule(rule, fallback){
+      if (rule === "head") return function(){ return n ? 1 / n : 0; };
+      if (rule === "perItem") return function(m){ return claimedQty > 0 ? perQty[m.id] / claimedQty : (n ? 1 / n : 0); };
+      return fallback;
     }
+
+    // 运费权重
+    var shipShareFn = pickRule(S.shipRule, share);
+    // 未认领项（无人认领商品成本 + 其闲鱼回款 + 其他费用）权重
+    var unclaimShareFn = pickRule(S.unclaimRule, share);
+
+    var unclaimedNet = unclaimedGoods + other - discount - resale;
 
     var rows = S.members.map(function(m){
       var s = share(m);
+      var u = unclaimShareFn(m);
       var ownGoods = perPrice[m.id];
-      var fShip = shipping * shipShare[m.id];
-      var fDis = -discount * s;
-      var fOth = other * s;
-      var fRes = -resale * s;
-      var pay = (goods + other - discount - resale) * s + fShip;
+      var fShip = shipping * shipShareFn(m);
+      var fDis = -discount * u;
+      var fOth = other * u;
+      var fRes = -resale * u;
+      var fUnclaim = unclaimedGoods * u;
+      var pay = ownGoods + fUnclaim + fOth + fDis + fRes + fShip;
       return {
-        id: m.id, name: m.name, pct: s, ownGoods: ownGoods, qty: perQty[m.id],
-        fShip: fShip, fDis: fDis, fOth: fOth, fRes: fRes, pay: pay, items: detail[m.id]
+        id: m.id, name: m.name, pct: s, upct: u, ownGoods: ownGoods, qty: perQty[m.id],
+        fShip: fShip, fDis: fDis, fOth: fOth, fRes: fRes, fUnclaim: fUnclaim,
+        pay: pay, items: detail[m.id]
       };
     });
 
     return {
       goods: goods, shipping: shipping, discount: discount, other: other,
-      resale: resale, netCost: netCost, rows: rows
+      resale: resale, netCost: netCost, unclaimedGoods: unclaimedGoods,
+      unclaimedNet: unclaimedNet, rows: rows,
+      noClaim: claimedPrice <= 0
     };
   }
 
@@ -421,7 +464,7 @@
       '<div><span class="k">其他费用</span><b>¥' + money(r.other) + "</b></div>" +
       '<div><span class="k">优惠</span><b>-¥' + money(r.discount) + "</b></div>" +
       '<div><span class="k">闲鱼回款</span><b>-¥' + money(r.resale) + "</b></div>" +
-      '<div class="net"><span class="k">净成本</span><b>¥' + money(r.netCost) + "</b></div>";
+      '<div class="net"><span class="k">净成本</span><b>' + sgn(r.netCost) + "</b></div>";
 
     if (!S.members.length) {
       $("people").innerHTML = '<div class="empty-mini">先在上方添加成员。</div>';
@@ -442,12 +485,13 @@
         itemsHtml +
         '<div class="lines">' +
           '<div class="l"><span>认领商品小计</span><span>¥' + money(p.ownGoods) + "</span></div>" +
+          (p.fUnclaim ? '<div class="l"><span>分摊未认领商品</span><span>+¥' + money(p.fUnclaim) + "</span></div>" : "") +
           '<div class="l"><span>分摊运费</span><span>+¥' + money(p.fShip) + "</span></div>" +
-          '<div class="l"><span>分摊优惠</span><span>-' + money(Math.abs(p.fDis)) + "</span></div>" +
+          '<div class="l"><span>分摊优惠</span><span>' + sgn(p.fDis) + "</span></div>" +
           (p.fOth ? '<div class="l"><span>分摊其他</span><span>+¥' + money(p.fOth) + "</span></div>" : "") +
-          '<div class="l"><span>分摊回款</span><span>-' + money(Math.abs(p.fRes)) + "</span></div>" +
+          '<div class="l"><span>分摊回款</span><span>' + sgn(p.fRes) + "</span></div>" +
         "</div>" +
-        '<div class="total"><span class="lab">应付</span><span class="amt">¥' + money(p.pay) + "</span></div>" +
+        '<div class="total"><span class="lab">应付</span><span class="amt">' + sgn(p.pay) + "</span></div>" +
         '<button class="btn2 copy" data-copy="' + idx + '">复制该成员账单</button>' +
       "</div>";
     });
@@ -455,19 +499,21 @@
     $("people")._rows = r.rows;
   }
 
-  function billText(p){
-    var t = "【拼团结算】" + (S.name || "未命名拼团") + "\n" + p.name + "\n";
+  function billText(p, withTitle){
+    var t = withTitle ? "【拼团结算】" + (S.name || "未命名拼团") + "\n" : "";
+    t += p.name + "\n";
     if (p.items.length) {
       p.items.forEach(function(x){ t += "· " + x.name + " ×" + x.qty + "　¥" + money(x.line) + "\n"; });
     } else {
-      t += "· 未认领商品（共同分摊）\n";
+      t += "· 未认领商品（按规则共同分摊）\n";
     }
     t += "认领小计 ¥" + money(p.ownGoods) + "　占比 " + (p.pct * 100).toFixed(1) + "%\n";
+    if (p.fUnclaim) t += "分摊未认领商品 +¥" + money(p.fUnclaim) + "\n";
     t += "分摊运费 +¥" + money(p.fShip) + "\n";
-    t += "分摊优惠 -¥" + money(Math.abs(p.fDis)) + "\n";
+    t += "分摊优惠 " + sgn(p.fDis) + "\n";
     if (p.fOth) t += "分摊其他 +¥" + money(p.fOth) + "\n";
-    t += "分摊回款 -¥" + money(Math.abs(p.fRes)) + "\n";
-    t += "应付合计 ¥" + money(p.pay);
+    t += "分摊回款 " + sgn(p.fRes) + "\n";
+    t += "应付合计 " + sgn(p.pay);
     return t;
   }
 
@@ -492,6 +538,7 @@
     $("gname").value = S.name;
     $("rule").value = S.rule;
     $("shipRule").value = S.shipRule;
+    $("unclaimRule").value = S.unclaimRule;
     $("feeShipping").value = S.fees.shipping || "";
     $("feeDiscount").value = S.fees.discount || "";
     $("feeOther").value = S.fees.other || "";
@@ -504,6 +551,7 @@
   $("gname").addEventListener("input", function(){ S.name = this.value; save(); renderSummary(); });
   $("rule").addEventListener("change", function(){ S.rule = this.value; save(); renderSummary(); });
   $("shipRule").addEventListener("change", function(){ S.shipRule = this.value; save(); renderSummary(); });
+  $("unclaimRule").addEventListener("change", function(){ S.unclaimRule = this.value; save(); renderSummary(); });
   ["Shipping", "Discount", "Other"].forEach(function(k){
     $("fee" + k).addEventListener("input", function(){
       S.fees[k.toLowerCase()] = num(this.value); save(); renderSummary();
@@ -515,7 +563,7 @@
     var inp = $("mname");
     var nm = (inp.value || "").trim();
     if (!nm) { inp.focus(); return; }
-    if (S.members.some(function(m){ return m.name === nm; })) { toast("成员已存在"); return; }
+    if (S.members.some(function(m){ return m.name === nm; })) { toast("成员已存在"); inp.value = ""; inp.focus(); return; }
     S.members.push({ id: uid("m"), name: nm });
     inp.value = "";
     save(); renderMembers(); renderItems(); renderSummary();
@@ -543,11 +591,24 @@
     var f = inp.getAttribute("data-f");
     if (!f) return;
     if (f === "name") it.name = inp.value;
-    else if (f === "price") it.price = num(inp.value);
-    else if (f === "qty") it.qty = Math.max(1, parseInt(inp.value, 10) || 1);
-    else if (f === "resale") it.resale = num(inp.value);
+    else if (f === "price") { it.price = clampNum(inp.value, 0); if (num(inp.value) < 0) inp.value = it.price; }
+    else if (f === "qty") { it.qty = Math.max(1, Math.floor(num(inp.value))); if (num(inp.value) < 1) inp.value = it.qty; }
+    else if (f === "resale") { it.resale = clampNum(inp.value, 0); if (num(inp.value) < 0) inp.value = it.resale; }
     save(); renderSummary();
   });
+
+  // 失焦时把数值框规范化回显
+  $("itemsBody").addEventListener("blur", function(e){
+    var inp = e.target;
+    var f = inp.getAttribute && inp.getAttribute("data-f");
+    if (f !== "price" && f !== "qty" && f !== "resale") return;
+    var tr = inp.closest("tr"); if (!tr) return;
+    var it = S.items.filter(function(x){ return x.id === tr.getAttribute("data-id"); })[0];
+    if (!it) return;
+    if (f === "price") inp.value = it.price || "";
+    else if (f === "qty") inp.value = it.qty;
+    else inp.value = it.resale || "";
+  }, true);
 
   $("itemsBody").addEventListener("change", function(e){
     var sel = e.target;
@@ -635,7 +696,7 @@
     var rows = $("people")._rows || [];
     var p = rows[parseInt(b.getAttribute("data-copy"), 10)];
     if (!p) return;
-    copyText(billText(p), "已复制 " + p.name + " 的账单");
+    copyText(billText(p, true), "已复制 " + p.name + " 的账单");
   });
 
   $("copyAll").addEventListener("click", function(){
@@ -644,8 +705,8 @@
     var parts = [ "【拼团结算】" + (S.name || "未命名拼团"),
       "商品合计 ¥" + money(r.goods) + "｜运费 ¥" + money(r.shipping) +
       "｜优惠 -¥" + money(r.discount) + "｜回款 -¥" + money(r.resale) +
-      "｜净成本 ¥" + money(r.netCost), "" ];
-    r.rows.forEach(function(p){ parts.push(billText(p)); parts.push(""); });
+      "｜净成本 " + sgn(r.netCost), "" ];
+    r.rows.forEach(function(p){ parts.push(billText(p, false)); parts.push(""); });
     copyText(parts.join("\n"), "已复制全部账单");
   });
 
@@ -669,15 +730,7 @@
       try {
         var d = JSON.parse(rd.result);
         if (!d || !Array.isArray(d.members)) throw new Error("格式不对");
-        S.name = d.name || "";
-        S.members = d.members.map(function(m){ return { id: m.id || uid("m"), name: m.name || "" }; });
-        S.items = (d.items || []).map(function(it){
-          return { id: it.id || uid("i"), name: it.name || "", price: num(it.price),
-                   qty: Math.max(1, parseInt(it.qty, 10) || 1), owner: it.owner || "", resale: num(it.resale) };
-        });
-        S.fees = { shipping: num(d.fees && d.fees.shipping), discount: num(d.fees && d.fees.discount), other: num(d.fees && d.fees.other) };
-        S.rule = d.rule === "perItem" || d.rule === "equal" ? d.rule : "proportional";
-        S.shipRule = d.shipRule === "head" || d.shipRule === "perItem" ? d.shipRule : "follow";
+        adopt(d);
         save(); renderAll(); toast("存档已导入");
       } catch(err){ toast("导入失败：文件格式不正确"); }
       $("fileInput").value = "";
@@ -687,8 +740,7 @@
 
   $("resetAll").addEventListener("click", function(){
     if (!confirm("确定清空当前拼团的全部成员、商品和费用？")) return;
-    S = { name: "", members: [], items: [], fees: { shipping: 0, discount: 0, other: 0 },
-          rule: "proportional", shipRule: "follow" };
+    S = blankState();
     save(); renderAll(); toast("已清空");
   });
 
