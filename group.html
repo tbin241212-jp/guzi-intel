@@ -93,6 +93,7 @@
     border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
   .person .total .lab{font-size:12px;color:var(--ink3)}
   .person .total .amt{font-size:19px;font-weight:800;color:var(--red);letter-spacing:-.3px}
+  .person .adj{font-size:11px;color:var(--ink3);margin-top:2px}
   .person .copy{margin-top:9px;width:100%}
 
   .tip{font-size:11.5px;color:var(--ink3);line-height:1.75;margin-top:10px}
@@ -316,7 +317,7 @@
             owner: it.owner || "", resale: clampNum(it.resale, 0)
           };
         }) : [];
-        S.fees = { shipping: num(d.fees && d.fees.shipping), discount: num(d.fees && d.fees.discount), other: num(d.fees && d.fees.other) };
+        S.fees = { shipping: clampNum(d.fees && d.fees.shipping, 0), discount: clampNum(d.fees && d.fees.discount, 0), other: clampNum(d.fees && d.fees.other, 0) };
         S.rule = d.rule === "perItem" || d.rule === "equal" ? d.rule : "proportional";
         S.shipRule = d.shipRule === "head" || d.shipRule === "perItem" ? d.shipRule : "follow";
         S.unclaimRule = d.unclaimRule === "head" || d.unclaimRule === "perItem" ? d.unclaimRule : "follow";
@@ -403,7 +404,7 @@
     var shipping = num(S.fees.shipping);
     var discount = num(S.fees.discount);
     var other = num(S.fees.other);
-    var netCost = goods + shipping + other - discount - resale;
+    var netCost = Math.round((goods + shipping + other - discount - resale) * 100) / 100;
 
     // 主基准权重
     var weights = {}, base = 0;
@@ -447,9 +448,25 @@
       };
     });
 
+    // 尾差归集：把舍入差额并入应付最高的成员，保证明细合计等于净成本
+    var sumPay = 0;
+    rows.forEach(function(p){ p.pay = Math.round(p.pay * 100) / 100; sumPay += p.pay; });
+    var diff = Math.round((netCost - sumPay) * 100) / 100;
+    if (rows.length && Math.abs(diff) >= 0.005) {
+      var mi = 0;
+      for (var k = 1; k < rows.length; k++) if (rows[k].pay > rows[mi].pay) mi = k;
+      rows[mi].pay = Math.round((rows[mi].pay + diff) * 100) / 100;
+      rows[mi].adjusted = true;
+      rows[mi].adjAmt = diff;
+    }
+
+    var totalPay = 0;
+    rows.forEach(function(p){ totalPay += p.pay; });
+
     return {
       goods: goods, shipping: shipping, discount: discount, other: other,
-      resale: resale, netCost: netCost, unclaimedGoods: unclaimedGoods,
+      resale: resale, netCost: netCost, sumPay: Math.round(totalPay * 100) / 100,
+      unclaimedGoods: unclaimedGoods,
       unclaimedNet: unclaimedNet, rows: rows,
       noClaim: claimedPrice <= 0
     };
@@ -464,7 +481,8 @@
       '<div><span class="k">其他费用</span><b>¥' + money(r.other) + "</b></div>" +
       '<div><span class="k">优惠</span><b>-¥' + money(r.discount) + "</b></div>" +
       '<div><span class="k">闲鱼回款</span><b>-¥' + money(r.resale) + "</b></div>" +
-      '<div class="net"><span class="k">净成本</span><b>' + sgn(r.netCost) + "</b></div>";
+      '<div class="net"><span class="k">净成本</span><b>' + sgn(r.netCost) + "</b></div>" +
+      '<div><span class="k">合计应付</span><b>' + sgn(r.sumPay) + "</b></div>";
 
     if (!S.members.length) {
       $("people").innerHTML = '<div class="empty-mini">先在上方添加成员。</div>';
@@ -492,6 +510,7 @@
           '<div class="l"><span>分摊回款</span><span>' + sgn(p.fRes) + "</span></div>" +
         "</div>" +
         '<div class="total"><span class="lab">应付</span><span class="amt">' + sgn(p.pay) + "</span></div>" +
+        (p.adjAmt ? '<div class="adj">已含四舍五入尾差归集 ' + sgn(p.adjAmt) + "</div>" : "") +
         '<button class="btn2 copy" data-copy="' + idx + '">复制该成员账单</button>' +
       "</div>";
     });
@@ -554,7 +573,9 @@
   $("unclaimRule").addEventListener("change", function(){ S.unclaimRule = this.value; save(); renderSummary(); });
   ["Shipping", "Discount", "Other"].forEach(function(k){
     $("fee" + k).addEventListener("input", function(){
-      S.fees[k.toLowerCase()] = num(this.value); save(); renderSummary();
+      var v = clampNum(this.value, 0);
+      if (num(this.value) < 0) { this.value = 0; v = 0; toast("费用不能为负，已按 0 处理"); }
+      S.fees[k.toLowerCase()] = v; save(); renderSummary();
     });
   });
 
@@ -591,9 +612,14 @@
     var f = inp.getAttribute("data-f");
     if (!f) return;
     if (f === "name") it.name = inp.value;
-    else if (f === "price") { it.price = clampNum(inp.value, 0); if (num(inp.value) < 0) inp.value = it.price; }
-    else if (f === "qty") { it.qty = Math.max(1, Math.floor(num(inp.value))); if (num(inp.value) < 1) inp.value = it.qty; }
-    else if (f === "resale") { it.resale = clampNum(inp.value, 0); if (num(inp.value) < 0) inp.value = it.resale; }
+    else if (f === "price") { it.price = clampNum(inp.value, 0); if (num(inp.value) < 0) { inp.value = it.price; toast("金额不能为负，已按 0 处理"); } }
+    else if (f === "qty") {
+      var raw = num(inp.value);
+      var q = Math.max(1, Math.floor(raw || 1));
+      if (raw !== q) { if (raw < 1) toast("数量至少为 1，已按 1 处理"); inp.value = q; }
+      it.qty = q;
+    }
+    else if (f === "resale") { it.resale = clampNum(inp.value, 0); if (num(inp.value) < 0) { inp.value = it.resale; toast("金额不能为负，已按 0 处理"); } }
     save(); renderSummary();
   });
 
