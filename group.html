@@ -148,6 +148,28 @@
 .sz-top nav a:hover{background:rgba(255,255,255,.08);color:#fff}
 .sz-top nav a.on{background:#f3e9db;color:#3a2a1c;font-weight:700}
 @media(max-width:720px){.sz-top{height:auto;flex-wrap:wrap;padding:8px 12px}.sz-top nav{margin-left:0;order:3;width:100%}}
+
+/* ---- 我的表格（多存档） ---- */
+.shbtn{margin-left:auto;font-size:13px}
+.sheetmask{position:fixed;inset:0;z-index:120;background:rgba(30,22,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:56px 16px 24px;overflow:auto}
+.sheetmask[hidden]{display:none}
+.sheetpanel{width:100%;max-width:760px;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.28);padding:20px}
+.shhead{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.shhead b{display:block;font-size:17px;color:#2c2118}
+.shhead i{display:block;font-style:normal;font-size:12px;color:#8a7f72;margin-top:3px}
+.shhead .btn{margin-left:auto;white-space:nowrap}
+.shlist{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}
+.shcard{display:flex;align-items:center;gap:12px;border:1px solid #e6ded3;border-radius:12px;padding:12px 14px;background:#fdfbf8}
+.shcard.cur{border-color:#b98a4e;box-shadow:0 0 0 2px rgba(185,138,78,.14)}
+.shmain{flex:1;min-width:0;cursor:pointer}
+.shmain b{display:block;font-size:14.5px;color:#2c2118;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shmain i{display:block;font-style:normal;font-size:12px;color:#6f6357;margin-top:3px}
+.shmain em{display:block;font-style:normal;font-size:11.5px;color:#a2958a;margin-top:3px}
+.shopes{display:flex;gap:6px;flex:0 0 auto}
+.shopes .btn2{font-size:12.5px;padding:6px 10px}
+.shopes .danger{color:#b3261e;border-color:#e6c4c0}
+.sh-empty{padding:22px;text-align:center;color:#8a7f72;font-size:13px;border:1px dashed #ddd2c5;border-radius:12px;background:#fdfbf8}
+@media(max-width:720px){.shcard{flex-direction:column;align-items:stretch}.shopes{justify-content:flex-end}}
 </style>
 </head>
 <body>
@@ -170,6 +192,7 @@
     <div class="titlerow">
       <h1>拼团结算</h1>
       <span class="sub">共同出资 · 净成本按认领商品分摊</span>
+      <button class="btn2 shbtn" id="openSheets">我的表格</button>
     </div>
   </div>
 </header>
@@ -282,6 +305,20 @@
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <div class="toast" id="toast"></div>
 
+<div class="sheetmask" id="sheetMask" hidden>
+  <div class="sheetpanel">
+    <div class="shhead">
+      <div>
+        <b>我的拼团表格</b>
+        <i>一张表 = 一次拼团，数据存在本机浏览器，换设备或清缓存会丢</i>
+      </div>
+      <button class="btn" id="newSheet">+ 新增表格</button>
+    </div>
+    <div class="shlist" id="sheetList"></div>
+  </div>
+</div>
+
+
 <script>
 (function(){
   "use strict";
@@ -334,6 +371,7 @@
   }
   function save(){
     try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch(e){}
+    sgSync();
   }
   function load(){
     try {
@@ -803,9 +841,171 @@
     save(); renderAll(); toast("已清空");
   });
 
+
+  /* ---------- 我的表格（多存档） ---------- */
+  var SG_KEY = "guzi_groups_v2", SG_CUR_KEY = "guzi_groups_cur";
+  var SG = { list: [] }, SG_CUR = "", SG_READY = false;
+
+  function sgRead(){
+    try {
+      var raw = localStorage.getItem(SG_KEY);
+      if (raw) { var d = JSON.parse(raw); if (d && Array.isArray(d.list)) SG = d; }
+    } catch(e){}
+  }
+  function sgWrite(){ try { localStorage.setItem(SG_KEY, JSON.stringify(SG)); } catch(e){} }
+  function sgFind(id){ for (var i = 0; i < SG.list.length; i++) if (SG.list[i].id === id) return SG.list[i]; return null; }
+  function sgPad(x){ return (x < 10 ? "0" : "") + x; }
+  function sgTime(ts){
+    var d = new Date(ts || Date.now());
+    return d.getFullYear() + "-" + sgPad(d.getMonth() + 1) + "-" + sgPad(d.getDate()) + " " + sgPad(d.getHours()) + ":" + sgPad(d.getMinutes());
+  }
+  function sgTotal(d){
+    var t = 0;
+    ((d && d.items) || []).forEach(function(it){ t += num(it.price) * Math.max(1, parseInt(it.qty, 10) || 1); });
+    return t;
+  }
+  // 把当前编辑中的表写回索引
+  function sgSync(){
+    if (!SG_READY || !SG_CUR) return;
+    var g = sgFind(SG_CUR);
+    if (!g) return;
+    g.data = snapshot();
+    g.ts = Date.now();
+    sgWrite();
+  }
+  function sgRender(){
+    var box = $("sheetList");
+    if (!SG.list.length) {
+      box.innerHTML = '<div class="sh-empty">还没有表格。点右上「+ 新增表格」建一张，例如「2026-12 鹰角拼团」。</div>';
+      return;
+    }
+    var arr = SG.list.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+    var h = "";
+    arr.forEach(function(g){
+      var d = g.data || {};
+      var cnt = (d.items || []).length, mem = (d.members || []).length;
+      h += '<div class="shcard' + (g.id === SG_CUR ? ' cur' : '') + '" data-id="' + esc(g.id) + '">' +
+             '<div class="shmain" data-act="open">' +
+               '<b>' + esc(d.name || "未命名拼团") + '</b>' +
+               '<i>' + cnt + ' 件商品 · ' + mem + ' 位成员 · 货款 ¥' + money(sgTotal(d)) + '</i>' +
+               '<em>更新 ' + sgTime(g.ts) + '</em>' +
+             '</div>' +
+             '<div class="shopes">' +
+               '<button class="btn2" data-act="open">打开</button>' +
+               '<button class="btn2" data-act="dup">复制</button>' +
+               '<button class="btn2 danger" data-act="del">删除</button>' +
+             '</div>' +
+           '</div>';
+    });
+    box.innerHTML = h;
+  }
+  function sgShow(){ sgRender(); $("sheetMask").hidden = false; }
+  function sgHide(){ $("sheetMask").hidden = true; }
+
+  function sgOpen(id){
+    var g = sgFind(id);
+    if (!g) return;
+    SG_CUR = id;
+    var data = g.data || {};
+    try { localStorage.setItem(KEY, JSON.stringify(data)); localStorage.setItem(SG_CUR_KEY, id); } catch(e){}
+    SG_READY = false;
+    S = blankState();
+    adopt(data);
+    SG_READY = true;
+    renderAll();
+    sgWrite();
+    sgHide();
+  }
+  function sgNew(){
+    var id = uid("g"), d = blankState();
+    SG.list.push({ id: id, ts: Date.now(), data: d });
+    SG_CUR = id;
+    try { localStorage.setItem(KEY, JSON.stringify(d)); localStorage.setItem(SG_CUR_KEY, id); } catch(e){}
+    SG_READY = false;
+    S = blankState();
+    adopt(d);
+    SG_READY = true;
+    renderAll();
+    sgWrite();
+    sgHide();
+    toast("已新建表格，填个名字再开始");
+    setTimeout(function(){ try { $("gname").focus(); } catch(e){} }, 80);
+  }
+  function sgDup(id){
+    var g = sgFind(id);
+    if (!g) return;
+    var d = JSON.parse(JSON.stringify(g.data || {}));
+    d.name = (d.name || "未命名拼团") + " 副本";
+    var nid = uid("g");
+    SG.list.push({ id: nid, ts: Date.now(), data: d });
+    sgWrite();
+    sgRender();
+    toast("已复制为「" + d.name + "」");
+  }
+  function sgDel(id){
+    var g = sgFind(id);
+    if (!g) return;
+    var nm = (g.data && g.data.name) || "未命名拼团";
+    if (!confirm("确定删除表格「" + nm + "」？此操作不可撤销。")) return;
+    SG.list = SG.list.filter(function(x){ return x.id !== id; });
+    if (SG_CUR === id) {
+      if (SG.list.length) { sgWrite(); sgOpen(SG.list[0].id); sgRender(); }
+      else { SG_CUR = ""; sgWrite(); sgNew(); sgRender(); }
+      toast("已删除「" + nm + "」");
+      return;
+    }
+    sgWrite();
+    sgRender();
+    toast("已删除「" + nm + "」");
+  }
+
+  function sgInit(){
+    sgRead();
+    // 迁移旧的单表数据（guzi_group_v1）为第一张表
+    if (!SG.list.length) {
+      var legacy = null;
+      try { legacy = localStorage.getItem(KEY); } catch(e){}
+      if (legacy) {
+        try {
+          var d = JSON.parse(legacy);
+          if (d && typeof d === "object" && (Array.isArray(d.members) || Array.isArray(d.items))) {
+            SG.list.push({ id: uid("g"), ts: Date.now(), data: d });
+          }
+        } catch(e){}
+      }
+    }
+    var cur = "";
+    try { cur = localStorage.getItem(SG_CUR_KEY) || ""; } catch(e){}
+    if (!SG.list.length) SG.list.push({ id: uid("g"), ts: Date.now(), data: blankState() });
+    SG_CUR = sgFind(cur) ? cur : SG.list[0].id;
+    var g = sgFind(SG_CUR);
+    try { localStorage.setItem(KEY, JSON.stringify((g && g.data) || {})); localStorage.setItem(SG_CUR_KEY, SG_CUR); } catch(e){}
+    sgWrite();
+    SG_READY = true;
+  }
+
+  $("newSheet").addEventListener("click", sgNew);
+  $("openSheets").addEventListener("click", sgShow);
+  $("sheetList").addEventListener("click", function(ev){
+    var t = ev.target;
+    var act = t.closest ? t.closest("[data-act]") : null;
+    var card = t.closest ? t.closest(".shcard") : null;
+    if (!act || !card) return;
+    var id = card.getAttribute("data-id");
+    var a = act.getAttribute("data-act");
+    if (a === "open") sgOpen(id);
+    else if (a === "dup") sgDup(id);
+    else if (a === "del") sgDel(id);
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape" && !$("sheetMask").hidden && SG.list.length) sgHide();
+  });
+
   /* ---------- 启动 ---------- */
+  sgInit();
   load();
   renderAll();
+  sgShow();
 })();
 </script>
 </body>
