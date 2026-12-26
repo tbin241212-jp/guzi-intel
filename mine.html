@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的谷子 · 鼠屋</title>
+<link rel="icon" href="favicon.ico">
+<style>
+  :root{
+    --ink:#2b2118; --ink2:#5f5142; --dim:#9a8774;
+    --paper:#f7f1e8; --card:#fffdf9; --line:#e6dbcb;
+    --brown:#3a2a1c; --brown2:#8b5a2b; --accent:#a8814f;
+    --ok:#3f7d4e; --wait:#b8860b; --way:#2f6f9e; --gone:#8a6b8a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 50% -8%,#fffdf9 0%,rgba(255,253,249,0) 60%),var(--paper);
+    -webkit-font-smoothing:antialiased;min-height:100vh;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .top{
+    position:sticky;top:0;z-index:50;background:rgba(58,42,28,.97);backdrop-filter:blur(8px);
+    color:#f3e9db;display:flex;align-items:center;gap:6px;padding:0 18px;height:54px;
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .top .home{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.16em;font-size:16px;flex:0 0 auto}
+  .top .home svg{width:20px;height:20px}
+  .top nav{display:flex;gap:2px;margin-left:14px;overflow-x:auto;scrollbar-width:none}
+  .top nav::-webkit-scrollbar{display:none}
+  .top nav a{padding:7px 12px;border-radius:8px;font-size:13.5px;color:#d9c9b6;white-space:nowrap}
+  .top nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+  .top nav a.on{background:#f3e9db;color:#3a2a1c;font-weight:700}
+
+  .wrap{max-width:900px;margin:0 auto;padding:30px 20px 80px}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  h1{margin:0;font-size:26px;letter-spacing:.05em;font-family:"Songti SC","STSong","Source Han Serif SC",Georgia,serif}
+  .head p{margin:6px 0 0;font-size:13px;color:var(--ink2);line-height:1.8}
+
+  /* 统计 */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  .st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+  .st .k{font-size:11.5px;color:var(--dim);letter-spacing:.08em}
+  .st .v{font-size:20px;font-weight:800;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .st .v small{font-size:12px;font-weight:600;color:var(--dim);margin-left:2px}
+
+  /* 工具条 */
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .bar input[type=search],.bar select{
+    height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#fffdf9;
+    font-size:13px;color:var(--ink);outline:none;font-family:inherit;
+  }
+  .bar input[type=search]{flex:1;min-width:150px}
+  .bar input[type=search]:focus,.bar select:focus{border-color:#c9a06a;box-shadow:0 0 0 3px rgba(201,160,106,.15)}
+  .btn{
+    height:36px;padding:0 16px;border-radius:9px;border:1px solid var(--brown);background:var(--brown);
+    color:#f6ece0;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.04em;transition:.16s;
+  }
+  .btn:hover{background:#4a3524}
+  .btn.ghost{background:#fffdf9;color:var(--ink2);border-color:var(--line);font-weight:600}
+  .btn.ghost:hover{border-color:#d6c3a9;color:var(--ink);background:#fdf9f3}
+
+  /* 列表 */
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+    display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start;
+    transition:box-shadow .18s,border-color .18s;
+  }
+  .item:hover{box-shadow:0 8px 22px rgba(58,42,28,.07);border-color:#ddcdb6}
+  .item .nm{font-size:14.5px;font-weight:700;line-height:1.5;letter-spacing:.01em}
+  .item .meta{margin-top:5px;font-size:12.2px;color:var(--dim);display:flex;gap:10px;flex-wrap:wrap;line-height:1.7}
+  .item .meta span:before{content:"·";margin-right:6px;color:#d8c9b4}
+  .item .meta span:first-child:before{content:"";margin:0}
+  .item .money{text-align:right;white-space:nowrap}
+  .item .money .p{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .item .money .sub{font-size:11.5px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
+  .item .ops{grid-column:1/-1;display:flex;gap:8px;margin-top:8px;padding-top:9px;border-top:1px dashed #ecdfcc}
+  .item .ops button{
+    border:0;background:transparent;color:#a8814f;font-size:12.5px;cursor:pointer;padding:2px 4px;font-weight:600;
+  }
+  .item .ops button:hover{color:var(--brown2);text-decoration:underline}
+  .item .ops .sp{flex:1}
+
+  .pill{
+    display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:700;letter-spacing:.04em;
+    border:1px solid transparent;vertical-align:middle;
+  }
+  .pill.wait{color:var(--wait);background:#fdf6e3;border-color:#f0e2bd}
+  .pill.way{color:var(--way);background:#eef5fb;border-color:#d6e6f3}
+  .pill.ok{color:var(--ok);background:#eef7f0;border-color:#d5e9da}
+  .pill.gone{color:var(--gone);background:#f6f1f6;border-color:#e6dbe6}
+
+  .empty{
+    text-align:center;padding:56px 20px;color:var(--dim);font-size:13.5px;line-height:2;
+    background:var(--card);border:1px dashed #e3d6c2;border-radius:14px;
+  }
+  .empty b{display:block;color:var(--ink2);font-size:15px;margin-bottom:6px}
+
+  /* 弹窗 */
+  .mask{
+    position:fixed;inset:0;background:rgba(35,26,18,.45);display:none;z-index:100;
+    align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(2px);
+  }
+  .mask.on{display:flex}
+  .modal{
+    background:var(--card);border-radius:16px;width:100%;max-width:460px;max-height:90vh;overflow:auto;
+    box-shadow:0 30px 70px rgba(35,26,18,.3);animation:pop .2s ease both;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .modal h2{margin:0;padding:18px 20px 0;font-size:17px;letter-spacing:.05em}
+  .modal .body{padding:16px 20px}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-size:12px;color:var(--dim);margin-bottom:5px;letter-spacing:.06em}
+  .fld input,.fld select,.fld textarea{
+    width:100%;height:38px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:#fffdf9;
+    font-size:13.5px;color:var(--ink);outline:none;font-family:inherit;
+  }
+  .fld textarea{height:62px;padding:9px 11px;resize:vertical;line-height:1.6}
+  .fld input:focus,.fld select:focus,.fld textarea:focus{border-color:#c9a06a;box-shadow:0 0 0 3px rgba(201,160,106,.15)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .modal .foot{display:flex;gap:9px;padding:4px 20px 18px}
+  .modal .foot .btn{flex:1;height:40px}
+  .calc{font-size:12px;color:var(--accent);background:#fbf6ee;border:1px solid #ece0ce;border-radius:9px;padding:9px 11px;line-height:1.7;margin-top:2px}
+
+  .tip{font-size:12px;color:var(--dim);line-height:1.9;margin-top:18px;text-align:center}
+
+  @media (max-width:720px){
+    .top{height:auto;flex-wrap:wrap;padding:8px 12px;gap:4px}
+    .top nav{margin-left:0;order:3;width:100%}
+    .top nav a{padding:6px 10px;font-size:13px}
+    .wrap{padding:20px 14px 60px}
+    h1{font-size:22px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .item{padding:12px 13px}
+    .row3{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="home" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f3e9db" stroke-width="1.9" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><circle cx="9.5" cy="15" r="1.6" fill="#f3e9db" stroke="none"/><circle cx="14.5" cy="15" r="1.6" fill="#f3e9db" stroke="none"/></svg>
+    鼠屋
+  </a>
+  <nav>
+    <a href="goods.html">商品信息</a>
+    <a href="group.html">购买工具</a>
+    <a href="mine.html" class="on">我的谷子</a>
+    <a href="help.html">说明书</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="head">
+    <div>
+      <h1>我的谷子</h1>
+      <p>登记自己买的每一件，看清已经付了多少、还欠多少、哪些还在路上。</p>
+    </div>
+    <button class="btn" id="addBtn">+ 新增一条</button>
+  </div>
+
+  <div class="stats">
+    <div class="st"><div class="k">总件数</div><div class="v" id="stCount">0<small>件</small></div></div>
+    <div class="st"><div class="k">总花费</div><div class="v" id="stTotal">¥0</div></div>
+    <div class="st"><div class="k">已付</div><div class="v" id="stPaid">¥0</div></div>
+    <div class="st"><div class="k">待付 / 在途</div><div class="v" id="stDue">¥0</div></div>
+  </div>
+
+  <div class="bar">
+    <input type="search" id="q" placeholder="搜索名称 / IP / 角色 / 备注…">
+    <select id="fStatus">
+      <option value="">全部状态</option>
+      <option value="预订">预订（待补款）</option>
+      <option value="在途">在途</option>
+      <option value="已到手">已到手</option>
+      <option value="已出让">已出让</option>
+    </select>
+    <select id="fIp"><option value="">全部 IP</option></select>
+    <button class="btn ghost" id="expBtn">导出</button>
+    <button class="btn ghost" id="impBtn">导入</button>
+    <input type="file" id="impFile" accept=".json,application/json" hidden>
+  </div>
+
+  <div class="list" id="list"></div>
+  <p class="tip">数据只保存在本机浏览器（localStorage），不上传任何服务器。换设备或清缓存前请先「导出」。</p>
+</main>
+
+<div class="mask" id="mask">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 id="mTitle">新增一条</h2>
+    <div class="body">
+      <div class="fld"><label>商品名称 *</label><input id="fName" placeholder="例如：八重神子·璀夜华宴Ver. 1/8 手办"></div>
+      <div class="row2">
+        <div class="fld"><label>IP / 作品</label><input id="fIp2" list="ipList" placeholder="例如：原神"></div>
+        <div class="fld"><label>角色</label><input id="fRole" placeholder="例如：八重神子"></div>
+      </div>
+      <datalist id="ipList"></datalist>
+      <div class="row2">
+        <div class="fld"><label>渠道 / 店家</label><input id="fChannel" placeholder="例如：米游铺 / 官方旗舰店"></div>
+        <div class="fld"><label>状态</label>
+          <select id="fStatus2">
+            <option value="预订">预订（待补款）</option>
+            <option value="在途">在途</option>
+            <option value="已到手">已到手</option>
+            <option value="已出让">已出让</option>
+          </select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="fld"><label>单价（元）</label><input id="fPrice" type="number" min="0" step="0.01" placeholder="0"></div>
+        <div class="fld"><label>数量</label><input id="fQty" type="number" min="1" step="1" value="1"></div>
+        <div class="fld"><label>运费分摊（元）</label><input id="fShip" type="number" min="0" step="0.01" placeholder="0"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label>已付定金（元）</label><input id="fDep" type="number" min="0" step="0.01" placeholder="0"></div>
+        <div class="fld"><label>下单日期</label><input id="fDate" type="date"></div>
+      </div>
+      <div class="fld"><label>备注</label><textarea id="fNote" placeholder="到货时间、品相、团长信息等"></textarea></div>
+      <div class="calc" id="calcLine">合计 ¥0 · 已付 ¥0 · 待付 ¥0</div>
+    </div>
+    <div class="foot">
+      <button class="btn ghost" id="mCancel">取消</button>
+      <button class="btn" id="mSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "guzi_mine_v1";
+  var data = [];
+  var editing = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function num(v){ v = parseFloat(v); return isFinite(v) && v > 0 ? v : 0; }
+  function money(v){ return "¥" + (Math.round(v * 100) / 100).toLocaleString("zh-CN", {maximumFractionDigits:2}); }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function total(it){ return num(it.price) * (parseInt(it.qty, 10) || 1) + num(it.ship); }
+  function paid(it){ return Math.min(num(it.dep), total(it)); }
+  function due(it){ return Math.max(0, total(it) - paid(it)); }
+  function pillClass(s){
+    return s === "预订" ? "wait" : s === "在途" ? "way" : s === "已到手" ? "ok" : s === "已出让" ? "gone" : "wait";
+  }
+
+  /* ---------- 存储 ---------- */
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      data = raw ? JSON.parse(raw) : [];
+      if(!Array.isArray(data)) data = [];
+    }catch(e){ data = []; }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch(e){ alert("保存失败：浏览器存储不可用或空间已满。"); }
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(){
+    var q = $("q").value.trim().toLowerCase();
+    var fs = $("fStatus").value;
+    var fi = $("fIp").value;
+
+    var view = data.filter(function(it){
+      if(fs && it.status !== fs) return false;
+      if(fi && (it.ip || "未标注") !== fi) return false;
+      if(q){
+        var hay = [it.name, it.ip, it.role, it.channel, it.note].join(" ").toLowerCase();
+        if(hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).sort(function(a, b){ return (b.date || "").localeCompare(a.date || "") || (b.ts || 0) - (a.ts || 0); });
+
+    /* 统计（基于全部数据，不受筛选影响） */
+    var cnt = 0, tt = 0, pp = 0, dd = 0;
+    data.forEach(function(it){
+      var q2 = parseInt(it.qty, 10) || 1;
+      cnt += q2; tt += total(it); pp += paid(it);
+      if(it.status === "预订" || it.status === "在途") dd += due(it);
+    });
+    $("stCount").innerHTML = cnt + "<small>件</small>";
+    $("stTotal").textContent = money(tt);
+    $("stPaid").textContent = money(pp);
+    $("stDue").textContent = money(dd);
+
+    /* IP 下拉 */
+    var ips = {};
+    data.forEach(function(it){ ips[it.ip || "未标注"] = 1; });
+    var cur = $("fIp").value;
+    var opts = '<option value="">全部 IP</option>';
+    Object.keys(ips).sort().forEach(function(k){
+      opts += '<option value="' + esc(k) + '"' + (k === cur ? " selected" : "") + ">" + esc(k) + "</option>";
+    });
+    $("fIp").innerHTML = opts;
+
+    var dl = "";
+    Object.keys(ips).forEach(function(k){ if(k !== "未标注") dl += '<option value="' + esc(k) + '">'; });
+    $("ipList").innerHTML = dl;
+
+    /* 列表 */
+    if(!view.length){
+      $("list").innerHTML = '<div class="empty"><b>' + (data.length ? "没有符合条件的记录" : "还没有登记任何谷子") + '</b>'
+        + (data.length ? "换个筛选条件试试。" : "点右上角「新增一条」，把第一件记下来。") + "</div>";
+      return;
+    }
+
+    $("list").innerHTML = view.map(function(it){
+      var t = total(it), p = paid(it), d = due(it);
+      var meta = [];
+      if(it.ip) meta.push(esc(it.ip));
+      if(it.role) meta.push(esc(it.role));
+      if(it.channel) meta.push(esc(it.channel));
+      if(it.date) meta.push(esc(it.date));
+      var qty = parseInt(it.qty, 10) || 1;
+      var sub = "单价 " + money(num(it.price)) + (qty > 1 ? " ×" + qty : "");
+      if(num(it.ship) > 0) sub += " + 运费 " + money(num(it.ship));
+      if(d > 0) sub += " · 待付 " + money(d);
+
+      return '<div class="item" data-id="' + esc(it.id) + '">'
+        + '<div>'
+        +   '<div class="nm">' + esc(it.name) + ' <span class="pill ' + pillClass(it.status) + '">' + esc(it.status) + '</span></div>'
+        +   (meta.length ? '<div class="meta">' + meta.map(function(m){ return "<span>" + m + "</span>"; }).join("") + '</div>' : '')
+        +   (it.note ? '<div class="meta"><span style="color:#a8814f">' + esc(it.note) + '</span></div>' : '')
+        + '</div>'
+        + '<div class="money"><div class="p">' + money(t) + '</div><div class="sub">' + sub + '</div></div>'
+        + '<div class="ops">'
+        +   '<button data-act="edit">编辑</button>'
+        +   '<button data-act="next">' + nextLabel(it.status) + '</button>'
+        +   '<span class="sp"></span>'
+        +   '<button data-act="del" style="color:#b4532a">删除</button>'
+        + '</div>'
+        + '</div>';
+    }).join("");
+  }
+
+  function nextLabel(s){
+    return s === "预订" ? "标记为在途" : s === "在途" ? "标记为已到手" : s === "已到手" ? "标记为已出让" : "改回预订";
+  }
+  function nextStatus(s){
+    return s === "预订" ? "在途" : s === "在途" ? "已到手" : s === "已到手" ? "已出让" : "预订";
+  }
+
+  /* ---------- 弹窗 ---------- */
+  function openModal(it){
+    editing = it || null;
+    $("mTitle").textContent = it ? "编辑记录" : "新增一条";
+    $("fName").value = it ? (it.name || "") : "";
+    $("fIp2").value = it ? (it.ip || "") : ($("fIp").value || "");
+    $("fRole").value = it ? (it.role || "") : "";
+    $("fChannel").value = it ? (it.channel || "") : "";
+    $("fStatus2").value = it ? (it.status || "预订") : "预订";
+    $("fPrice").value = it ? (it.price || "") : "";
+    $("fQty").value = it ? (it.qty || 1) : 1;
+    $("fShip").value = it ? (it.ship || "") : "";
+    $("fDep").value = it ? (it.dep || "") : "";
+    $("fDate").value = it ? (it.date || today()) : today();
+    $("fNote").value = it ? (it.note || "") : "";
+    updateCalc();
+    $("mask").classList.add("on");
+    setTimeout(function(){ $("fName").focus(); }, 60);
+  }
+  function closeModal(){ $("mask").classList.remove("on"); editing = null; }
+
+  function today(){
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function updateCalc(){
+    var t = num($("fPrice").value) * (parseInt($("fQty").value, 10) || 1) + num($("fShip").value);
+    var p = Math.min(num($("fDep").value), t);
+    $("calcLine").textContent = "合计 " + money(t) + " · 已付 " + money(p) + " · 待付 " + money(Math.max(0, t - p));
+  }
+
+  function saveItem(){
+    var name = $("fName").value.trim();
+    if(!name){ alert("请填写商品名称。"); $("fName").focus(); return; }
+    var obj = {
+      id: editing ? editing.id : ("m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      name: name,
+      ip: $("fIp2").value.trim(),
+      role: $("fRole").value.trim(),
+      channel: $("fChannel").value.trim(),
+      status: $("fStatus2").value,
+      price: num($("fPrice").value),
+      qty: Math.max(1, parseInt($("fQty").value, 10) || 1),
+      ship: num($("fShip").value),
+      dep: num($("fDep").value),
+      date: $("fDate").value || today(),
+      note: $("fNote").value.trim(),
+      ts: editing ? (editing.ts || Date.now()) : Date.now()
+    };
+    if(editing){
+      for(var i = 0; i < data.length; i++){ if(data[i].id === editing.id){ data[i] = obj; break; } }
+    }else{
+      data.push(obj);
+    }
+    save(); closeModal(); render();
+  }
+
+  /* ---------- 事件 ---------- */
+  $("addBtn").addEventListener("click", function(){ openModal(null); });
+  $("mCancel").addEventListener("click", closeModal);
+  $("mSave").addEventListener("click", saveItem);
+  $("mask").addEventListener("click", function(e){ if(e.target === $("mask")) closeModal(); });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && $("mask").classList.contains("on")) closeModal();
+    if((e.ctrlKey || e.metaKey) && e.key === "Enter" && $("mask").classList.contains("on")) saveItem();
+  });
+  ["fPrice","fQty","fShip","fDep"].forEach(function(id){ $(id).addEventListener("input", updateCalc); });
+
+  $("q").addEventListener("input", render);
+  $("fStatus").addEventListener("change", render);
+  $("fIp").addEventListener("change", render);
+
+  $("list").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-act]");
+    if(!btn) return;
+    var host = btn.closest(".item");
+    var id = host.getAttribute("data-id");
+    var it = data.filter(function(x){ return x.id === id; })[0];
+    if(!it) return;
+    var act = btn.getAttribute("data-act");
+    if(act === "edit"){ openModal(it); }
+    else if(act === "next"){ it.status = nextStatus(it.status); save(); render(); }
+    else if(act === "del"){
+      if(!confirm("删除「" + it.name + "」这条记录？")) return;
+      data = data.filter(function(x){ return x.id !== id; });
+      save(); render();
+    }
+  });
+
+  /* 导出 / 导入 */
+  $("expBtn").addEventListener("click", function(){
+    if(!data.length){ alert("还没有记录可以导出。"); return; }
+    var blob = new Blob([JSON.stringify({v:1, exported_at:new Date().toISOString(), items:data}, null, 2)], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "鼠屋_我的谷子_" + today() + ".json";
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+  });
+  $("impBtn").addEventListener("click", function(){ $("impFile").click(); });
+  $("impFile").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try{
+        var obj = JSON.parse(r.result);
+        var arr = Array.isArray(obj) ? obj : (obj.items || []);
+        if(!Array.isArray(arr)) throw new Error("格式不对");
+        if(!confirm("将合并 " + arr.length + " 条记录到现有数据，是否继续？")) return;
+        var ids = {};
+        data.forEach(function(x){ ids[x.id] = 1; });
+        var added = 0;
+        arr.forEach(function(x){
+          if(!x || !x.name) return;
+          if(!x.id || ids[x.id]) x.id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          ids[x.id] = 1; data.push(x); added++;
+        });
+        save(); render();
+        alert("已导入 " + added + " 条。");
+      }catch(err){
+        alert("导入失败：文件不是有效的鼠屋存档 JSON。");
+      }
+      e.target.value = "";
+    };
+    r.readAsText(f);
+  });
+
+  load(); render();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>说明书 · 鼠屋</title>
+<link rel="icon" href="favicon.ico">
+<style>
+  :root{
+    --ink:#2b2118; --ink2:#5f5142; --dim:#9a8774;
+    --paper:#f7f1e8; --card:#fffdf9; --line:#e6dbcb;
+    --brown:#3a2a1c; --brown2:#8b5a2b; --warn:#b4532a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 50% -8%,#fffdf9 0%,rgba(255,253,249,0) 60%),var(--paper);
+    -webkit-font-smoothing:antialiased;min-height:100vh;
+  }
+  a{color:inherit;text-decoration:none}
+  .top{
+    position:sticky;top:0;z-index:50;background:rgba(58,42,28,.97);backdrop-filter:blur(8px);
+    color:#f3e9db;display:flex;align-items:center;gap:6px;padding:0 18px;height:54px;
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .top .home{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.16em;font-size:16px;flex:0 0 auto}
+  .top .home svg{width:20px;height:20px}
+  .top nav{display:flex;gap:2px;margin-left:14px;overflow-x:auto;scrollbar-width:none}
+  .top nav::-webkit-scrollbar{display:none}
+  .top nav a{padding:7px 12px;border-radius:8px;font-size:13.5px;color:#d9c9b6;white-space:nowrap;transition:background .16s,color .16s}
+  .top nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+  .top nav a.on{background:#f3e9db;color:#3a2a1c;font-weight:700}
+
+  .wrap{max-width:900px;margin:0 auto;padding:36px 20px 80px}
+  h1{margin:0 0 8px;font-size:26px;letter-spacing:.05em;
+    font-family:"Songti SC","STSong","Source Han Serif SC",Georgia,serif}
+  .lead{margin:0 0 22px;color:var(--ink2);font-size:13.5px;line-height:1.9}
+
+  .tabs{display:flex;gap:8px;margin:0 0 22px;flex-wrap:wrap}
+  .tabs button{
+    border:1px solid var(--line);background:#fffdf9;color:var(--ink2);
+    padding:9px 18px;border-radius:22px;font-size:13.5px;cursor:pointer;
+    letter-spacing:.06em;transition:all .16s;font-family:inherit;
+  }
+  .tabs button:hover{border-color:#d6c3a9;color:var(--ink)}
+  .tabs button.on{background:var(--brown);border-color:var(--brown);color:#f3e9db;font-weight:700}
+
+  .panel{display:none;animation:fade .22s ease both}
+  .panel.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-bottom:16px}
+  .card h2{margin:0 0 14px;font-size:16px;letter-spacing:.06em;color:var(--brown)}
+  .card h3{margin:18px 0 8px;font-size:13.5px;letter-spacing:.04em;color:#6b5340}
+  .card h3:first-of-type{margin-top:0}
+  .card p{margin:0 0 10px;font-size:13.5px;line-height:1.95;color:var(--ink2)}
+  .card ol,.card ul{margin:0 0 10px;padding-left:20px;font-size:13.5px;line-height:1.95;color:var(--ink2)}
+  .card li{margin-bottom:6px}
+  .card li b{color:var(--ink)}
+
+  /* 层级示意 */
+  .layers{display:flex;flex-direction:column;gap:0;margin:6px 0 4px}
+  .layers .row{
+    display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-radius:10px;
+    background:#fbf6ee;border:1px solid #eee2d0;margin-bottom:8px;
+  }
+  .layers .k{
+    flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.1em;color:#a8814f;
+    border:1px solid #e2c9a8;border-radius:20px;padding:2px 9px;background:#fffdf9;margin-top:2px;
+  }
+  .layers .v{font-size:13px;line-height:1.85;color:var(--ink2)}
+  .layers .v b{color:var(--ink)}
+
+  /* 黑话 */
+  .glossary{display:grid;grid-template-columns:repeat(2,1fr);gap:0 26px}
+  .term{padding:9px 0;border-bottom:1px dashed #eaddc9}
+  .term .w{font-size:13.5px;font-weight:800;color:var(--brown);letter-spacing:.02em}
+  .term .m{font-size:12.8px;line-height:1.75;color:var(--ink2);margin-top:3px}
+
+  /* 风险 */
+  .risk{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .risk .r{
+    padding:13px 15px;border-radius:11px;background:#fdf6f1;border:1px solid #f0ddd0;
+  }
+  .risk .r .t{font-size:13px;font-weight:800;color:var(--warn);margin-bottom:5px}
+  .risk .r .d{font-size:12.6px;line-height:1.8;color:var(--ink2)}
+
+  .foot-note{font-size:12px;color:var(--dim);text-align:center;margin-top:26px;line-height:1.9}
+
+  @media (max-width:720px){
+    .top{height:auto;flex-wrap:wrap;padding:8px 12px;gap:4px}
+    .top nav{margin-left:0;order:3;width:100%}
+    .top nav a{padding:6px 10px;font-size:13px}
+    .wrap{padding:24px 14px 60px}
+    h1{font-size:22px}
+    .card{padding:18px}
+    .glossary,.risk{grid-template-columns:1fr}
+    .tabs button{padding:8px 14px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="home" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f3e9db" stroke-width="1.9" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><circle cx="9.5" cy="15" r="1.6" fill="#f3e9db" stroke="none"/><circle cx="14.5" cy="15" r="1.6" fill="#f3e9db" stroke="none"/></svg>
+    鼠屋
+  </a>
+  <nav>
+    <a href="goods.html">商品信息</a>
+    <a href="group.html">购买工具</a>
+    <a href="mine.html">我的谷子</a>
+    <a href="help.html" class="on">说明书</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <h1>说明书</h1>
+  <p class="lead">鼠屋是买方视角的周边信息与工具站：不卖货、不代购、不参与交易。这里写清楚它怎么用，以及买谷前最好知道的那些事。</p>
+
+  <div class="tabs">
+    <button class="on" data-tab="use">使用说明</button>
+    <button data-tab="slang">圈内黑话</button>
+    <button data-tab="rules">圈子规则</button>
+  </div>
+
+  <!-- ============ 使用说明 ============ -->
+  <section class="panel on" id="use">
+    <div class="card">
+      <h2>四个功能，对应买谷的四个阶段</h2>
+      <div class="layers">
+        <div class="row"><span class="k">01 看</span><span class="v"><b>商品信息</b>　弄清楚有哪些东西、什么价、什么时候上、还在不在。这是站内最核心的部分。</span></div>
+        <div class="row"><span class="k">02 算</span><span class="v"><b>购买工具</b>　拼团时把运费、优惠摊到每个人头上，算完可以生成只读链接发给团里。</span></div>
+        <div class="row"><span class="k">03 记</span><span class="v"><b>我的谷子</b>　把自己买的登记下来，定金、尾款、在途、到手一目了然。</span></div>
+        <div class="row"><span class="k">04 懂</span><span class="v"><b>说明书</b>　就是这一页，用法、黑话、规矩。</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>商品信息怎么看</h2>
+      <p>信息按四层组织结构，跟着往下点就行：</p>
+      <div class="layers">
+        <div class="row"><span class="k">第一层</span><span class="v"><b>公司</b>　按发行方归类，例如米哈游、鹰角网络、库洛游戏、腾讯。</span></div>
+        <div class="row"><span class="k">第二层</span><span class="v"><b>IP / 作品</b>　同一家公司下的各个作品，例如原神、崩坏：星穹铁道、明日方舟。</span></div>
+        <div class="row"><span class="k">第三层</span><span class="v"><b>最新动态</b>　该 IP 最近上新的商品与活动，带图，用来快速判断这一波有什么。</span></div>
+        <div class="row"><span class="k">最末层</span><span class="v"><b>商品</b>　具体条目：名称、价格、渠道、状态（在售 / 预售 / 售罄 / 下架）、上架时间。</span></div>
+      </div>
+      <p style="margin-top:12px">角色列表收在商品信息里，作为二级入口：从 IP 再往里看是角色，按角色筛商品。列表里也标了每个角色有没有周边、有几条。</p>
+    </div>
+
+    <div class="card">
+      <h2>拼团工具怎么用</h2>
+      <ol>
+        <li>填写共同成本：商品总价、境内运费、国际运费、优惠或减免。</li>
+        <li>添加成员，为每人录入认领的商品与件数。</li>
+        <li>选择分摊规则：按金额比例 / 按件数 / 平均分。</li>
+        <li>选择运费规则与未认领项的处理方式。</li>
+        <li>得出每人应付金额与各自的净成本，需要的话导出存档或生成分享链接。</li>
+      </ol>
+      <p>费用填成负数会被拦下；数量一律按整数回写；除不尽的尾差会归集到指定成员，不会凭空多出或少掉一分钱。</p>
+      <p style="color:#a8814f">拼团与我的谷子都保存在本机浏览器里，换设备、换浏览器或清缓存会丢，重要的团请先导出存档。</p>
+    </div>
+
+    <div class="card">
+      <h2>数据来源与更新</h2>
+      <ul>
+        <li>商品信息来自官方与官方渠道的公开页面，由维护者定期采集整理，<b>不是实时抓取</b>，存在滞后。</li>
+        <li>价格、库存、截单日期一律以官方原页面为准；本站只做记录与对照。</li>
+        <li>角色名单来自官方图鉴与公开百科等来源，可能与实际发售有出入。</li>
+        <li>同人、二手内容暂未纳入收录范围。</li>
+      </ul>
+      <p style="margin-top:10px">本站为个人自用的信息聚合工具，不构成购买建议，与任何发行方、渠道方无关联。</p>
+    </div>
+  </section>
+
+  <!-- ============ 黑话 ============ -->
+  <section class="panel" id="slang">
+    <div class="card">
+      <h2>交易动作</h2>
+      <div class="glossary">
+        <div class="term"><div class="w">出谷 / 出 / 开除 / ÷</div><div class="m">卖出周边。标题里写「÷」多半表示要出。</div></div>
+        <div class="term"><div class="w">收谷 / 吃谷</div><div class="m">买入周边。「吃」强调想要的程度。</div></div>
+        <div class="term"><div class="w">回血</div><div class="m">卖出手里的东西回笼资金，通常意味着低价急出。</div></div>
+        <div class="term"><div class="w">退坑</div><div class="m">退出某个 IP 或整个圈子，清仓出货。</div></div>
+        <div class="term"><div class="w">盘 / 拆盘 / 单出</div><div class="m">盘是一整套打包卖或收；拆盘是把整套拆开单件卖。</div></div>
+        <div class="term"><div class="w">出号 / 号价</div><div class="m">卖游戏账号，不是周边，看帖子时要自己过滤。</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>预售与开团</h2>
+      <div class="glossary">
+        <div class="term"><div class="w">开团</div><div class="m">组织者发起预售拼单，发起人叫团长。</div></div>
+        <div class="term"><div class="w">截单 / 截团</div><div class="m">报名截止的时间点。</div></div>
+        <div class="term"><div class="w">软截止</div><div class="m">口头上说到此为止，实际还可能有补位空间。</div></div>
+        <div class="term"><div class="w">定金</div><div class="m">先付的一部分，通常不退。</div></div>
+        <div class="term"><div class="w">尾款 / 补款</div><div class="m">排产或到货后补齐的余款。</div></div>
+        <div class="term"><div class="w">跑单 / 跑单费</div><div class="m">报名后不付款或不取货叫跑单；对跑单收取的赔偿叫跑单费，参团前先问清。</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>品相与价格</h2>
+      <div class="glossary">
+        <div class="term"><div class="w">默认初伤</div><div class="m">出厂即带轻微瑕疵，视为默认接受，非质量问题不退。</div></div>
+        <div class="term"><div class="w">占位价</div><div class="m">标题价格是虚的，真实价格写在正文或私聊里。</div></div>
+        <div class="term"><div class="w">实价</div><div class="m">真实成交价格，与占位价相对。</div></div>
+        <div class="term"><div class="w">全限定</div><div class="m">全部为限定款，通常不再复刻。</div></div>
+        <div class="term"><div class="w">吧唧 / 立牌 / 纸制品</div><div class="m">徽章、亚克力立牌、明信片等纸质类，三大主力品类。</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>圈内代称</h2>
+      <div class="glossary">
+        <div class="term"><div class="w">谷子</div><div class="m">周边商品（goods 的音译），本站名称即来自此。</div></div>
+        <div class="term"><div class="w">吃谷</div><div class="m">买周边的行为本身。</div></div>
+        <div class="term"><div class="w">粥</div><div class="m">明日方舟。</div></div>
+        <div class="term"><div class="w">瓦谷</div><div class="m">无畏契约（VALORANT）相关周边。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 圈子规则 ============ -->
+  <section class="panel" id="rules">
+    <div class="card">
+      <h2>开团的通行规矩</h2>
+      <ol>
+        <li>团长应提前公布：总价构成、截单日、预计到货周期、分摊方式、跑单处理办法。</li>
+        <li>定金一旦支付，团员单方面退出通常不退。</li>
+        <li>截单后不再加单，除非团长明确说明还有余量。</li>
+        <li>团长有义务公布下单凭证与物流进度。</li>
+        <li>到货后按约定时间自取或补邮，逾期一般按跑单处理。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>分摊的常见做法</h2>
+      <ul>
+        <li><b>共同成本</b>：按认领金额比例分摊最常见，大件占重量也占成本。</li>
+        <li><b>境内运费</b>：按件数或按重量均摊。</li>
+        <li><b>未认领项</b>：由全团均摊或团长兜底，开团前必须说清楚，事后不该临时改。</li>
+      </ul>
+      <p style="margin-top:10px">本站拼团工具提供按比例 / 按件数 / 平均分三种算法，并用同一套规则处理运费与未认领项，算完把规则写进分享链接，避免事后口径不一。</p>
+    </div>
+
+    <div class="card">
+      <h2>五类常见风险</h2>
+      <div class="risk">
+        <div class="r"><div class="t">团长跑路</div><div class="d">只跟有历史开团记录的人，优先选择有平台担保的方式。</div></div>
+        <div class="r"><div class="t">假谷 / 盗版</div><div class="d">核对官方发售信息，警惕「厂货」「复刻」这类说法。</div></div>
+        <div class="r"><div class="t">延迟发货</div><div class="d">开团前问清周期，超过约定时间可要求退款。</div></div>
+        <div class="r"><div class="t">二手瑕疵</div><div class="d">要求实拍图，提前确认默认初伤的边界在哪。</div></div>
+        <div class="r"><div class="t">直款风险</div><div class="d">尽量走平台担保；对方不接受担保时，损失无法追回。</div></div>
+        <div class="r"><div class="t">占位价陷阱</div><div class="d">标题价极低的，多半是占位价，先问实价再决定。</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>沟通礼仪</h2>
+      <ul>
+        <li>先问清规格与品相再拍，不买就别占名额。</li>
+        <li>议价一次为限，反复压价容易被拉黑。</li>
+        <li>截单后不加单、不催单，进度看团长公告。</li>
+        <li>收到货先验再确认，有问题当天反馈。</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="foot-note">说明书 v1.0 · 与站点功能同步更新 · 有想补充的条目可随时提</p>
+</main>
+
+<script>
+(function(){
+  var btns = document.querySelectorAll('.tabs button');
+  var panels = document.querySelectorAll('.panel');
+  function go(id){
+    btns.forEach(function(b){ b.classList.toggle('on', b.dataset.tab === id); });
+    panels.forEach(function(p){ p.classList.toggle('on', p.id === id); });
+    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.tab); }); });
+  var h = (location.hash || '').replace('#','');
+  if (h && document.getElementById(h)) go(h);
+})();
+</script>
+
+</body>
+</html>

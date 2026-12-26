@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鼠屋 · 功能大厅</title>
+<link rel="icon" href="favicon.ico">
+<style>
+  :root{
+    --ink:#2b2118; --ink2:#6b5a49; --dim:#9a8774;
+    --paper:#f7f1e8; --card:#fffdf9; --line:#e6dbcb;
+    --brown:#3a2a1c; --brown2:#8b5a2b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 50% -8%,#fffdf9 0%,rgba(255,253,249,0) 60%),var(--paper);
+    -webkit-font-smoothing:antialiased;min-height:100vh;
+  }
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- 顶栏 ---------- */
+  .top{
+    position:sticky;top:0;z-index:50;background:rgba(58,42,28,.97);backdrop-filter:blur(8px);
+    color:#f3e9db;display:flex;align-items:center;gap:6px;
+    padding:0 18px;height:54px;border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .top .home{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.16em;font-size:16px;flex:0 0 auto}
+  .top .home svg{width:20px;height:20px}
+  .top nav{display:flex;gap:2px;margin-left:14px;overflow-x:auto;scrollbar-width:none}
+  .top nav::-webkit-scrollbar{display:none}
+  .top nav a{
+    padding:7px 12px;border-radius:8px;font-size:13.5px;color:#d9c9b6;white-space:nowrap;
+    transition:background .16s,color .16s;
+  }
+  .top nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+  .top nav a.on{background:#f3e9db;color:#3a2a1c;font-weight:700}
+  .top .ver{margin-left:auto;font-size:11px;color:#8f7c66;letter-spacing:.08em;flex:0 0 auto}
+
+  /* ---------- 大厅 ---------- */
+  .wrap{max-width:980px;margin:0 auto;padding:44px 20px 70px}
+  .head{margin-bottom:30px}
+  .head h1{margin:0;font-size:27px;letter-spacing:.04em;
+    font-family:"Songti SC","STSong","Source Han Serif SC",Georgia,serif}
+  .head p{margin:10px 0 0;color:var(--ink2);font-size:13.5px;line-height:1.85;letter-spacing:.01em}
+  .flow{
+    display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:16px;
+    font-size:12px;color:var(--dim);letter-spacing:.03em;
+  }
+  .flow b{color:var(--brown2);font-weight:700}
+  .flow i{font-style:normal;color:#cdbda8}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+
+  .card{
+    position:relative;display:flex;flex-direction:column;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:22px 22px 20px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(58,42,28,.04);
+    transition:transform .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s,border-color .2s;
+  }
+  .card::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+    background:linear-gradient(90deg,#c9a06a,#8b5a2b);opacity:0;transition:opacity .2s;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(58,42,28,.10);border-color:#dccbb4}
+  .card:hover::after{opacity:1}
+
+  .card .no{
+    font-size:12px;font-weight:800;letter-spacing:.14em;color:#c4a887;
+    font-variant-numeric:tabular-nums;
+  }
+  .card .ic{width:40px;height:40px;margin:14px 0 12px;display:block}
+  .card h2{margin:0;font-size:18px;letter-spacing:.06em;font-weight:800}
+  .card .desc{margin:9px 0 0;font-size:13px;line-height:1.8;color:var(--ink2);flex:1}
+  .card .go{
+    margin-top:16px;display:inline-flex;align-items:center;gap:7px;
+    font-size:13px;font-weight:700;color:var(--brown2);letter-spacing:.06em;
+  }
+  .card .go svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+  .card:hover .go svg{transform:translateX(3px)}
+  .card .tagline2{
+    position:absolute;right:18px;top:18px;font-size:11px;color:#bfae98;letter-spacing:.1em;
+    border:1px solid #e8ddcc;border-radius:20px;padding:3px 9px;background:#fffdf9;
+  }
+
+  /* 强调第一功能 */
+  .card.primary{border-color:#dcc3a4;background:linear-gradient(180deg,#fffdf9,#fdf7ee)}
+  .card.primary .tagline2{border-color:#e2c9a8;color:#a8814f}
+
+  .note{
+    margin-top:26px;padding:16px 18px;border-radius:14px;background:#fbf6ee;
+    border:1px solid #ece0ce;font-size:12.5px;line-height:1.9;color:#8a7358;
+  }
+  .note b{color:#6b5340}
+
+  @media (max-width:720px){
+    .top{height:auto;flex-wrap:wrap;padding:8px 12px;gap:4px}
+    .top .home{font-size:15px}
+    .top nav{margin-left:0;order:3;width:100%;padding-bottom:2px}
+    .top nav a{padding:6px 10px;font-size:13px}
+    .top .ver{display:none}
+    .wrap{padding:26px 14px 56px}
+    .head h1{font-size:22px}
+    .grid{grid-template-columns:1fr;gap:12px}
+    .card{padding:18px}
+    .card .ic{width:34px;height:34px;margin:10px 0 10px}
+    .card h2{font-size:16.5px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="home" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f3e9db" stroke-width="1.9" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><circle cx="9.5" cy="15" r="1.6" fill="#f3e9db" stroke="none"/><circle cx="14.5" cy="15" r="1.6" fill="#f3e9db" stroke="none"/></svg>
+    鼠屋
+  </a>
+  <nav>
+    <a href="goods.html">商品信息</a>
+    <a href="group.html">购买工具</a>
+    <a href="mine.html">我的谷子</a>
+    <a href="help.html">说明书</a>
+  </nav>
+  <span class="ver">v2.0</span>
+</header>
+
+<main class="wrap">
+  <div class="head">
+    <h1>功能大厅</h1>
+    <p>按买一件周边的真实顺序排的：先弄清有什么、多少钱，再算清怎么分，然后登记自己买了什么，最后把圈里的规矩看懂。</p>
+    <div class="flow">
+      <b>看</b><i>→</i><b>算</b><i>→</i><b>记</b><i>→</i><b>懂</b>
+    </div>
+  </div>
+
+  <div class="grid">
+    <a class="card primary" href="goods.html">
+      <span class="tagline2">核心功能</span>
+      <div class="no">01</div>
+      <svg class="ic" viewBox="0 0 40 40" fill="none" stroke="#8b5a2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="11" width="28" height="22" rx="3"/>
+        <path d="M6 18h28"/><path d="M13 11V7"/><path d="M27 11V7"/>
+        <path d="M13 25h5"/><path d="M22 25h5"/>
+      </svg>
+      <h2>商品信息</h2>
+      <p class="desc">按公司 → IP → 最新更新 → 商品逐层查看。官方渠道的价格、状态、上线时间都在这儿，卖完或下架也留着记录。</p>
+      <span class="go">进入商品信息
+        <svg viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+      </span>
+    </a>
+
+    <a class="card" href="group.html">
+      <div class="no">02</div>
+      <svg class="ic" viewBox="0 0 40 40" fill="none" stroke="#8b5a2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="14" cy="14" r="5"/><circle cx="27" cy="17" r="4"/>
+        <path d="M5 32c0-5 4-8.5 9-8.5s9 3.5 9 8.5"/><path d="M24.5 24.5c4.5 0 8 3 8 7.5"/>
+      </svg>
+      <h2>购买工具</h2>
+      <p class="desc">拼团分摊计算。按比例、按件数或平均分，把运费和优惠摊到每个人头上，结果可生成只读链接发给团里。</p>
+      <span class="go">进入购买工具
+        <svg viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+      </span>
+    </a>
+
+    <a class="card" href="mine.html">
+      <div class="no">03</div>
+      <svg class="ic" viewBox="0 0 40 40" fill="none" stroke="#8b5a2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 14h24v19a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z"/>
+        <path d="M8 14V9a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v5"/>
+        <path d="M20 14v21"/><path d="M11 20h6"/><path d="M23 20h6"/>
+      </svg>
+      <h2>我的谷子</h2>
+      <p class="desc">登记自己买的每一件：定金、尾款、在途还是到手。随时看到一共花了多少、哪些还没到。</p>
+      <span class="go">进入我的谷子
+        <svg viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+      </span>
+    </a>
+
+    <a class="card" href="help.html">
+      <div class="no">04</div>
+      <svg class="ic" viewBox="0 0 40 40" fill="none" stroke="#8b5a2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 6h16a4 4 0 0 1 4 4v24H14a4 4 0 0 1-4-4z"/>
+        <path d="M10 30a4 4 0 0 1 4-4h16"/><path d="M17 13h9"/><path d="M17 19h9"/>
+      </svg>
+      <h2>说明书</h2>
+      <p class="desc">使用说明、圈内黑话、开团规矩都在这。第一次买周边，或者看不懂「出谷」「跑单费」时先翻这里。</p>
+      <span class="go">进入说明书
+        <svg viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+      </span>
+    </a>
+  </div>
+
+  <div class="note">
+    <b>关于本站</b>　鼠屋是买方视角的信息聚合工具：不卖货、不代购、不接广告。商品信息只收官方与官方渠道公开内容，价格与库存随时会变，下单前请以原页面为准。数据存在你自己的浏览器里，不上传任何服务器。
+  </div>
+</main>
+
+</body>
+</html>

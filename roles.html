@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>角色列表 · 周边情报站</title>
+<title>角色列表 · 鼠屋</title>
+<link rel="icon" href="favicon.ico">
 <style>
   :root{
     --bg:#f5f6f8; --card:#fff; --ink:#1b1f27; --ink2:#5b6270; --ink3:#8a9099;
@@ -76,9 +77,31 @@
     .tool{padding:6px 10px 6px 7px}
     .tool .tt i{display:none}
   }
+
+.sz-top{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:6px;padding:0 16px;height:52px;background:rgba(58,42,28,.97);color:#f3e9db;backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.06)}
+.sz-top .sz-home{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.16em;font-size:16px;color:inherit;text-decoration:none}
+.sz-top nav{display:flex;gap:2px;margin-left:12px;overflow-x:auto;scrollbar-width:none}
+.sz-top nav::-webkit-scrollbar{display:none}
+.sz-top nav a{padding:7px 12px;border-radius:8px;font-size:13.5px;color:#d9c9b6;text-decoration:none;white-space:nowrap;transition:background .16s,color .16s}
+.sz-top nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+.sz-top nav a.on{background:#f3e9db;color:#3a2a1c;font-weight:700}
+@media(max-width:720px){.sz-top{height:auto;flex-wrap:wrap;padding:8px 12px}.sz-top nav{margin-left:0;order:3;width:100%}}
 </style>
 </head>
 <body>
+<header class="sz-top">
+  <a class="sz-home" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f3e9db" stroke-width="1.9" stroke-linejoin="round" width="20" height="20"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><circle cx="9.5" cy="15" r="1.6" fill="#f3e9db" stroke="none"/><circle cx="14.5" cy="15" r="1.6" fill="#f3e9db" stroke="none"/></svg>
+    鼠屋
+  </a>
+  <nav>
+        <a href="goods.html" class="on">商品信息</a>
+    <a href="group.html">购买工具</a>
+    <a href="mine.html">我的谷子</a>
+    <a href="help.html">说明书</a>
+  </nav>
+</header>
+
 
 <header>
   <div class="hwrap">
@@ -86,11 +109,6 @@
       <h1>角色列表</h1>
       <span class="sub">各 IP 角色全表 · 官方周边产出量</span>
       <span class="ver" id="ver">v1.0</span>
-    </div>
-    <div class="tools">
-      <a class="tool" href="index.html"><span class="ti">情</span><span class="tt"><b>情报站</b><i>官方在售商品</i></span></a>
-      <a class="tool on" href="roles.html"><span class="ti">角</span><span class="tt"><b>角色列表</b><i>各 IP 全角色</i></span></a>
-      <a class="tool" href="group.html"><span class="ti">团</span><span class="tt"><b>拼团工具</b><i>净成本结算</i></span></a>
     </div>
     <div class="stats" id="stats"><div class="stat">正在载入数据…</div></div>
   </div>
@@ -223,7 +241,7 @@ $('mode').addEventListener('click', e => {
 });
 $('wrap').addEventListener('click', e => {
   const c = e.target.closest('.rc.on'); if (!c) return;
-  const u = `index.html?ip=${encodeURIComponent(c.dataset.ip)}&role=${encodeURIComponent(c.dataset.r)}`;
+  const u = `goods.html?ip=${encodeURIComponent(c.dataset.ip)}&role=${encodeURIComponent(c.dataset.r)}`;
   window.location.href = u;
 });
 
